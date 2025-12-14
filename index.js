@@ -804,6 +804,50 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('config-b-freq')?.addEventListener('change', (e) => {
             state.comparison.b.freq = parseInt(e.target.value);
         });
+
+        // ============================================
+        // 3D Visualization Event Handlers
+        // ============================================
+
+        // 3D Antenna type selector
+        document.querySelectorAll('.antenna-btn-3d').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Update button states
+                document.querySelectorAll('.antenna-btn-3d').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // Update 3D view
+                const freqs = [900, 2400, 5000, 6000];
+                const sliderVal = parseInt(document.getElementById('antenna-3d-freq-slider')?.value || 1);
+                if (typeof Antenna3D !== 'undefined') {
+                    Antenna3D.update(btn.dataset.type, freqs[sliderVal]);
+                }
+            });
+        });
+
+        // 3D Frequency slider
+        document.getElementById('antenna-3d-freq-slider')?.addEventListener('input', (e) => {
+            const freqs = [900, 2400, 5000, 6000];
+            const activeBtn = document.querySelector('.antenna-btn-3d.active');
+            const antennaType = activeBtn?.dataset.type || 'omni';
+            if (typeof Antenna3D !== 'undefined') {
+                Antenna3D.update(antennaType, freqs[parseInt(e.target.value)]);
+            }
+        });
+
+        // Auto-rotate toggle
+        document.getElementById('toggle-autorotate')?.addEventListener('change', (e) => {
+            if (typeof Antenna3D !== 'undefined') {
+                Antenna3D.toggleAutoRotate(e.target.checked);
+            }
+        });
+
+        // Reset camera button
+        document.getElementById('btn-reset-camera')?.addEventListener('click', () => {
+            if (typeof Antenna3D !== 'undefined') {
+                Antenna3D.resetCamera();
+            }
+        });
     }
 
     // ============================================
@@ -834,6 +878,13 @@ document.addEventListener('DOMContentLoaded', () => {
         setupEventListeners();
         updateAntennaUI();
         updateFrequencyUI();
+
+        // Initialize 3D visualization
+        const antenna3DCanvas = document.getElementById('antenna-3d-canvas');
+        if (antenna3DCanvas && typeof Antenna3D !== 'undefined') {
+            Antenna3D.init(antenna3DCanvas);
+            console.log('3D Antenna visualization initialized');
+        }
 
         // Start animation loop
         requestAnimationFrame(animate);
