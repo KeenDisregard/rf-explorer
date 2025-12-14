@@ -452,10 +452,11 @@ export function signalThroughObstacles(
             case 'exterior':
                 attenuationFactor = Math.pow(10, (-band.wallAttenuationDb * 2) / 20);
                 break;
-            case 'trees':
+            case 'trees': {
                 const treeDb = (obstacle.depthM ?? 0) * band.treeAttenuationDbPerM;
                 attenuationFactor = Math.pow(10, -treeDb / 20);
                 break;
+            }
             default:
                 attenuationFactor = 1;
         }
