@@ -84,6 +84,15 @@
         <div class="antenna-explorer">
             <!-- Antenna Type Selector -->
             <div class="control-panel glass-panel">
+                <!-- View Toggle -->
+                <div class="view-toggle-container">
+                    <span class="view-toggle-label">View Mode</span>
+                    <div class="view-toggle-buttons">
+                        <button class="view-toggle-btn active" data-view="2d" id="btn-antenna-view-2d">2D</button>
+                        <button class="view-toggle-btn" data-view="3d" id="btn-antenna-view-3d">3D</button>
+                    </div>
+                </div>
+
                 <h3>Antenna Type</h3>
                 <div class="antenna-selector">
                     <button class="antenna-btn active" data-type="omni">
@@ -125,16 +134,50 @@
                         <span class="stat-value" id="stat-element-length">~16.5 cm</span>
                     </div>
                 </div>
+
+                <!-- 3D-specific controls (hidden in 2D mode) -->
+                <div class="antenna-3d-controls" id="antenna-3d-controls" style="display: none;">
+                    <div class="view-controls">
+                        <label class="toggle-control">
+                            <input type="checkbox" id="toggle-autorotate" checked>
+                            <span class="toggle-slider"></span>
+                            <span class="toggle-label">Auto-Rotate</span>
+                        </label>
+                        <button id="btn-reset-camera" class="btn btn-outline btn-sm">Reset View</button>
+                    </div>
+                    <div class="antenna-3d-info">
+                        <p class="info-hint">🖱️ Drag to rotate • Scroll to zoom • Right-drag to pan</p>
+                    </div>
+                </div>
             </div>
 
-            <!-- Radiation Pattern Canvas -->
-            <div class="visualization-container">
-                <canvas id="antenna-canvas"></canvas>
-                <div class="antenna-geometry-display glass-panel" id="geometry-panel">
-                    <h4>Physical Antenna Size</h4>
-                    <div class="geometry-viz" id="geometry-viz"></div>
-                    <p class="geometry-note">Antenna elements scale with wavelength: lower frequencies = larger antennas
-                    </p>
+            <!-- Visualization Container -->
+            <div class="antenna-viz-wrapper">
+                <!-- 2D Radiation Pattern Canvas -->
+                <div class="visualization-container antenna-2d-view" id="antenna-2d-container">
+                    <canvas id="antenna-canvas"></canvas>
+                    <div class="antenna-geometry-display glass-panel" id="geometry-panel">
+                        <h4>Physical Antenna Size</h4>
+                        <div class="geometry-viz" id="geometry-viz"></div>
+                        <p class="geometry-note">Antenna elements scale with wavelength: lower frequencies = larger
+                            antennas</p>
+                    </div>
+                </div>
+
+                <!-- 3D Antenna Canvas -->
+                <div class="visualization-container-3d antenna-3d-view" id="antenna-3d-container"
+                    style="display: none;">
+                    <canvas id="antenna-3d-canvas"></canvas>
+                    <div class="pattern-legend glass-panel">
+                        <div class="legend-item">
+                            <span class="legend-icon">📡</span>
+                            <span>Antenna model with frequency-scaled geometry</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-icon">🌐</span>
+                            <span>3D radiation pattern showing signal distribution</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -143,13 +186,26 @@
                 <h3 id="antenna-name">Omnidirectional Antenna</h3>
                 <p id="antenna-desc">Radiates equally in all horizontal directions, creating a donut-shaped pattern.
                     Ideal for WiFi routers and mobile devices where the direction of other devices is unknown.</p>
-                <div class="use-cases">
+                <div class="use-cases" id="antenna-use-cases">
                     <h4>Common Uses</h4>
                     <ul id="antenna-uses">
                         <li>WiFi routers</li>
                         <li>Mobile phones</li>
                         <li>Broadcast towers</li>
                     </ul>
+                </div>
+                <!-- 3D Pattern Explanation (shown in 3D mode) -->
+                <div class="pattern-explanation" id="pattern-explanation" style="display: none;">
+                    <h4>Understanding 3D Patterns</h4>
+                    <div class="pattern-item">
+                        <strong>🍩 Omni: Toroidal</strong> - Donut-shaped, radiates equally horizontally
+                    </div>
+                    <div class="pattern-item">
+                        <strong>🎯 Yagi: Directional Lobe</strong> - Main lobe forward, smaller side lobes
+                    </div>
+                    <div class="pattern-item">
+                        <strong>✏️ Dish: Pencil Beam</strong> - Extremely narrow for maximum range
+                    </div>
                 </div>
             </div>
         </div>
@@ -331,90 +387,7 @@
 
     <!-- 3D Propagation Section removed - now integrated into Frequency Propagation section above -->
 
-    <!-- 3D Antenna Visualization Section -->
-    <section id="antenna-3d-section" class="section antenna-3d-section">
-        <div class="section-header">
-            <h2>3D Antenna Visualization</h2>
-            <p class="section-desc">Explore antenna radiation patterns in three dimensions</p>
-        </div>
-
-        <div class="antenna-3d-explorer">
-            <!-- 3D Controls -->
-            <div class="control-panel glass-panel">
-                <h3>3D View Controls</h3>
-                <div class="antenna-selector-3d">
-                    <button class="antenna-btn-3d active" data-type="omni">
-                        <span>Omnidirectional</span>
-                    </button>
-                    <button class="antenna-btn-3d" data-type="yagi">
-                        <span>Yagi-Uda</span>
-                    </button>
-                    <button class="antenna-btn-3d" data-type="dish">
-                        <span>Parabolic Dish</span>
-                    </button>
-                </div>
-
-                <h3>Operating Frequency</h3>
-                <div class="frequency-selector">
-                    <input type="range" id="antenna-3d-freq-slider" min="0" max="3" step="1" value="1">
-                    <div class="freq-labels">
-                        <span>900 MHz</span>
-                        <span>2.4 GHz</span>
-                        <span>5 GHz</span>
-                        <span>6 GHz</span>
-                    </div>
-                </div>
-
-                <div class="view-controls">
-                    <label class="toggle-control">
-                        <input type="checkbox" id="toggle-autorotate" checked>
-                        <span class="toggle-slider"></span>
-                        <span class="toggle-label">Auto-Rotate</span>
-                    </label>
-                    <button id="btn-reset-camera" class="btn btn-outline btn-sm">Reset View</button>
-                </div>
-
-                <div class="antenna-3d-info">
-                    <p class="info-hint">🖱️ Drag to rotate • Scroll to zoom • Right-drag to pan</p>
-                </div>
-            </div>
-
-            <!-- 3D Canvas -->
-            <div class="visualization-container-3d">
-                <canvas id="antenna-3d-canvas"></canvas>
-                <div class="pattern-legend glass-panel">
-                    <div class="legend-item">
-                        <span class="legend-icon">📡</span>
-                        <span>Antenna model with frequency-scaled geometry</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="legend-icon">🌐</span>
-                        <span>3D radiation pattern showing signal distribution</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3D Pattern Info -->
-            <div class="info-panel glass-panel">
-                <h3>Understanding 3D Patterns</h3>
-                <div class="pattern-explanation">
-                    <div class="pattern-item">
-                        <h4>🍩 Omni: Toroidal</h4>
-                        <p>Donut-shaped pattern radiates equally in all horizontal directions, with nulls directly above
-                            and below.</p>
-                    </div>
-                    <div class="pattern-item">
-                        <h4>🎯 Yagi: Directional Lobe</h4>
-                        <p>Main lobe points forward with smaller side lobes. Length increases with wavelength.</p>
-                    </div>
-                    <div class="pattern-item">
-                        <h4>✏️ Dish: Pencil Beam</h4>
-                        <p>Extremely narrow beam for maximum range. Dish size scales inversely with frequency.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+    <!-- 3D Antenna Section removed - now integrated into Antenna Radiation Patterns section above -->
 
     <!-- Comparison Section -->
     <section id="comparison-section" class="section comparison-section">

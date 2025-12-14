@@ -516,6 +516,23 @@ input[type="range"]::-webkit-slider-thumb:active {
     gap: var(--space-sm);
 }
 
+/* Antenna Visualization Wrapper */
+.antenna-viz-wrapper {
+    position: relative;
+    min-height: 500px;
+}
+
+.antenna-2d-view,
+.antenna-3d-view {
+    transition: opacity var(--transition-base);
+}
+
+.antenna-3d-controls {
+    margin-top: var(--space-lg);
+    padding-top: var(--space-lg);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 .stat,
 .freq-stat {
     display: flex;

@@ -17,6 +17,7 @@ interface AppState {
     antenna: {
         type: AntennaType;
         frequencyKey: FrequencyKey;
+        viewMode: '2d' | '3d';
     };
     frequency: {
         band: FrequencyKey;
@@ -69,7 +70,8 @@ document.addEventListener('DOMContentLoaded', () => {
         currentSection: 'hero',
         antenna: {
             type: 'omni',
-            frequencyKey: 2400
+            frequencyKey: 2400,
+            viewMode: '2d'
         },
         frequency: {
             band: 900,
@@ -799,6 +801,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function updateAntennaViewMode(): void {
+        const container2D = document.getElementById('antenna-2d-container');
+        const container3D = document.getElementById('antenna-3d-container');
+        const btn2D = document.getElementById('btn-antenna-view-2d');
+        const btn3D = document.getElementById('btn-antenna-view-3d');
+        const controls3D = document.getElementById('antenna-3d-controls');
+        const useCases = document.getElementById('antenna-use-cases');
+        const patternExplanation = document.getElementById('pattern-explanation');
+
+        if (state.antenna.viewMode === '2d') {
+            // Show 2D, hide 3D
+            if (container2D) container2D.style.display = '';
+            if (container3D) container3D.style.display = 'none';
+            if (btn2D) btn2D.classList.add('active');
+            if (btn3D) btn3D.classList.remove('active');
+            if (controls3D) controls3D.style.display = 'none';
+            if (useCases) useCases.style.display = '';
+            if (patternExplanation) patternExplanation.style.display = 'none';
+        } else {
+            // Show 3D, hide 2D
+            if (container2D) container2D.style.display = 'none';
+            if (container3D) container3D.style.display = '';
+            if (btn2D) btn2D.classList.remove('active');
+            if (btn3D) btn3D.classList.add('active');
+            if (controls3D) controls3D.style.display = '';
+            if (useCases) useCases.style.display = 'none';
+            if (patternExplanation) patternExplanation.style.display = '';
+            // Update Antenna3D with current state
+            Antenna3D.update(state.antenna.type, state.antenna.frequencyKey);
+        }
+    }
+
     // ============================================
     // Event Handlers
     // ============================================
@@ -815,6 +849,10 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', () => {
                 state.antenna.type = (btn as HTMLElement).dataset.type as AntennaType;
                 updateAntennaUI();
+                // Sync with Antenna3D if in 3D mode
+                if (state.antenna.viewMode === '3d') {
+                    Antenna3D.update(state.antenna.type, state.antenna.frequencyKey);
+                }
             });
         });
 
@@ -822,6 +860,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const freqs: FrequencyKey[] = [900, 2400, 5000, 6000];
             state.antenna.frequencyKey = freqs[parseInt((e.target as HTMLInputElement).value)];
             updateAntennaUI();
+            // Sync with Antenna3D if in 3D mode
+            if (state.antenna.viewMode === '3d') {
+                Antenna3D.update(state.antenna.type, state.antenna.frequencyKey);
+            }
+        });
+
+        // Antenna 2D/3D View Toggle
+        document.getElementById('btn-antenna-view-2d')?.addEventListener('click', () => {
+            state.antenna.viewMode = '2d';
+            updateAntennaViewMode();
+        });
+
+        document.getElementById('btn-antenna-view-3d')?.addEventListener('click', () => {
+            state.antenna.viewMode = '3d';
+            updateAntennaViewMode();
         });
 
         document.querySelectorAll('.freq-btn').forEach(btn => {
@@ -900,25 +953,8 @@ document.addEventListener('DOMContentLoaded', () => {
             state.comparison.b.freq = parseInt((e.target as HTMLSelectElement).value) as FrequencyKey;
         });
 
-        // 3D Antenna handlers
-        document.querySelectorAll('.antenna-btn-3d').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.antenna-btn-3d').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
 
-                const freqs: FrequencyKey[] = [900, 2400, 5000, 6000];
-                const slider = document.getElementById('antenna-3d-freq-slider') as HTMLInputElement | null;
-                const sliderVal = parseInt(slider?.value || '1');
-                Antenna3D.update((btn as HTMLElement).dataset.type as AntennaType, freqs[sliderVal]);
-            });
-        });
-
-        document.getElementById('antenna-3d-freq-slider')?.addEventListener('input', (e) => {
-            const freqs: FrequencyKey[] = [900, 2400, 5000, 6000];
-            const activeBtn = document.querySelector('.antenna-btn-3d.active') as HTMLElement | null;
-            const antennaType = (activeBtn?.dataset.type ?? 'omni') as AntennaType;
-            Antenna3D.update(antennaType, freqs[parseInt((e.target as HTMLInputElement).value)]);
-        });
+        // The auto-rotate and reset-camera handlers work with the controls in the unified antenna section
 
         document.getElementById('toggle-autorotate')?.addEventListener('change', (e) => {
             Antenna3D.toggleAutoRotate((e.target as HTMLInputElement).checked);
