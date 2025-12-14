@@ -791,6 +791,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btn2D) btn2D.classList.add('active');
             if (btn3D) btn3D.classList.remove('active');
             if (resetViewBtn) resetViewBtn.style.display = 'none';
+            // Trigger resize to ensure 2D canvases redraw correctly
+            setTimeout(() => {
+                resizeAllCanvases();
+                window.dispatchEvent(new Event('resize'));
+            }, 10);
         } else {
             // Show 3D, hide 2D
             if (container2D) container2D.style.display = 'none';
@@ -822,6 +827,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (controls3D) controls3D.style.display = 'none';
             if (useCases) useCases.style.display = '';
             if (patternExplanation) patternExplanation.style.display = 'none';
+            // Trigger resize to ensure 2D canvases redraw correctly
+            setTimeout(() => {
+                resizeAllCanvases();
+                window.dispatchEvent(new Event('resize'));
+            }, 10);
         } else {
             // Show 3D, hide 2D
             if (container2D) container2D.style.display = 'none';
