@@ -240,6 +240,82 @@
         </div>
     </section>
 
+    <!-- 3D Propagation Visualization Section -->
+    <section id="propagation-3d-section" class="section propagation-3d-section">
+        <div class="section-header">
+            <h2>3D Wave Propagation</h2>
+            <p class="section-desc">Watch radio waves travel through obstacles in 3D space</p>
+        </div>
+
+        <div class="propagation-3d-container">
+            <!-- 3D Canvas -->
+            <div class="visualization-container-3d propagation-3d-viz">
+                <canvas id="propagation-3d-canvas"></canvas>
+                <div class="propagation-3d-overlay glass-panel">
+                    <p class="info-hint">🖱️ Drag to orbit • Scroll to zoom • Watch waves attenuate through obstacles
+                    </p>
+                </div>
+                <div class="propagation-3d-legend glass-panel">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: var(--freq-900)"></span>
+                        <span>900 MHz</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: var(--freq-2400)"></span>
+                        <span>2.4 GHz</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: var(--freq-5000)"></span>
+                        <span>5 GHz</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: var(--freq-6000)"></span>
+                        <span>6 GHz</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="propagation-3d-controls glass-panel">
+                <h3>3D Scene Controls</h3>
+
+                <div class="environment-controls">
+                    <label class="toggle-control">
+                        <input type="checkbox" id="toggle-walls-3d" checked>
+                        <span class="toggle-slider"></span>
+                        <span class="toggle-label">Interior Walls</span>
+                    </label>
+                    <label class="toggle-control">
+                        <input type="checkbox" id="toggle-trees-3d">
+                        <span class="toggle-slider"></span>
+                        <span class="toggle-label">100m Tree Zone</span>
+                    </label>
+                    <label class="toggle-control">
+                        <input type="checkbox" id="toggle-exterior-3d">
+                        <span class="toggle-slider"></span>
+                        <span class="toggle-label">Exterior Wall</span>
+                    </label>
+                </div>
+
+                <h3>Frequency</h3>
+                <div class="freq-band-selector compact">
+                    <button class="freq-btn-3d active" data-freq="900">900 MHz</button>
+                    <button class="freq-btn-3d" data-freq="2400">2.4 GHz</button>
+                    <button class="freq-btn-3d" data-freq="5000">5 GHz</button>
+                    <button class="freq-btn-3d" data-freq="6000">6 GHz</button>
+                </div>
+
+                <div class="propagation-3d-actions">
+                    <button id="btn-play-3d" class="btn btn-icon-only">
+                        <span id="play-icon-3d">⏸</span>
+                    </button>
+                    <button id="btn-compare-3d" class="btn btn-outline">Compare All</button>
+                    <button id="btn-reset-propagation" class="btn btn-outline">Reset View</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- 3D Antenna Visualization Section -->
     <section id="antenna-3d-section" class="section antenna-3d-section">
         <div class="section-header">
@@ -376,6 +452,7 @@
 
     <script src="physics.js"></script>
     <script src="antenna3d.js"></script>
+    <script src="propagation3d.js"></script>
     <script src="index.js"></script>
 </body>
 

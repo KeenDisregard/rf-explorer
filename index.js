@@ -879,17 +879,74 @@ document.addEventListener('DOMContentLoaded', () => {
         updateAntennaUI();
         updateFrequencyUI();
 
-        // Initialize 3D visualization
+        // Initialize 3D antenna visualization
         const antenna3DCanvas = document.getElementById('antenna-3d-canvas');
         if (antenna3DCanvas && typeof Antenna3D !== 'undefined') {
             Antenna3D.init(antenna3DCanvas);
             console.log('3D Antenna visualization initialized');
         }
 
+        // Initialize 3D propagation visualization
+        const propagation3DCanvas = document.getElementById('propagation-3d-canvas');
+        if (propagation3DCanvas && typeof Propagation3D !== 'undefined') {
+            Propagation3D.init(propagation3DCanvas);
+            setup3DPropagationEventListeners();
+            console.log('3D Propagation visualization initialized');
+        }
+
         // Start animation loop
         requestAnimationFrame(animate);
 
         console.log('RF Explorer initialized');
+    }
+
+    // ============================================
+    // 3D Propagation Event Handlers
+    // ============================================
+    function setup3DPropagationEventListeners() {
+        // Environment toggles
+        document.getElementById('toggle-walls-3d')?.addEventListener('change', (e) => {
+            Propagation3D.updateConfig({ walls: e.target.checked });
+        });
+
+        document.getElementById('toggle-trees-3d')?.addEventListener('change', (e) => {
+            Propagation3D.updateConfig({ trees: e.target.checked });
+        });
+
+        document.getElementById('toggle-exterior-3d')?.addEventListener('change', (e) => {
+            Propagation3D.updateConfig({ exterior: e.target.checked });
+        });
+
+        // Frequency buttons
+        document.querySelectorAll('.freq-btn-3d').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.freq-btn-3d').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                Propagation3D.setFrequency(parseInt(btn.dataset.freq));
+            });
+        });
+
+        // Play/Pause
+        let playing3D = true;
+        document.getElementById('btn-play-3d')?.addEventListener('click', () => {
+            playing3D = !playing3D;
+            Propagation3D.setPlaying(playing3D);
+            document.getElementById('play-icon-3d').textContent = playing3D ? '⏸' : '▶';
+        });
+
+        // Compare All
+        let compareAll3D = false;
+        document.getElementById('btn-compare-3d')?.addEventListener('click', () => {
+            compareAll3D = !compareAll3D;
+            Propagation3D.setCompareAll(compareAll3D);
+            document.getElementById('btn-compare-3d').textContent = compareAll3D ? 'Single View' : 'Compare All';
+            document.getElementById('btn-compare-3d').classList.toggle('active', compareAll3D);
+        });
+
+        // Reset camera
+        document.getElementById('btn-reset-propagation')?.addEventListener('click', () => {
+            Propagation3D.resetCamera();
+        });
     }
 
     init();

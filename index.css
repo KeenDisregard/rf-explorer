@@ -930,6 +930,103 @@ input[type="range"]::-webkit-slider-thumb:active {
 }
 
 /* ============================================
+   3D Propagation Visualization Section
+   ============================================ */
+.propagation-3d-section {
+    background: linear-gradient(180deg, var(--bg-primary), var(--bg-tertiary));
+}
+
+.propagation-3d-container {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: var(--space-xl);
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.propagation-3d-viz {
+    min-height: 500px;
+    position: relative;
+}
+
+#propagation-3d-canvas {
+    width: 100%;
+    height: 500px;
+    display: block;
+    border-radius: var(--radius-lg);
+}
+
+.propagation-3d-overlay {
+    position: absolute;
+    bottom: var(--space-lg);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: var(--space-sm) var(--space-lg);
+}
+
+.propagation-3d-legend {
+    position: absolute;
+    top: var(--space-lg);
+    left: var(--space-lg);
+    padding: var(--space-md);
+}
+
+.propagation-3d-controls {
+    padding: var(--space-lg);
+    height: fit-content;
+}
+
+.propagation-3d-controls h3 {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: var(--space-md);
+}
+
+.freq-band-selector.compact {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-lg);
+}
+
+.freq-btn-3d {
+    padding: var(--space-sm) var(--space-md);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--transition-base);
+    font-family: inherit;
+    font-size: var(--text-xs);
+    text-align: center;
+}
+
+.freq-btn-3d:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.freq-btn-3d.active {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(139, 92, 246, 0.2));
+    border-color: var(--freq-2400);
+    color: var(--text-primary);
+}
+
+.propagation-3d-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.propagation-3d-actions .btn {
+    flex: 1;
+    min-width: 80px;
+}
+
+/* ============================================
    Footer
    ============================================ */
 .footer {
@@ -948,7 +1045,8 @@ input[type="range"]::-webkit-slider-thumb:active {
 
     .antenna-explorer,
     .frequency-explorer,
-    .antenna-3d-explorer {
+    .antenna-3d-explorer,
+    .propagation-3d-container {
         grid-template-columns: 1fr;
     }
 
