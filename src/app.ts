@@ -798,6 +798,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btn2D) btn2D.classList.remove('active');
             if (btn3D) btn3D.classList.add('active');
             if (resetViewBtn) resetViewBtn.style.display = '';
+            // Initialize 3D propagation if not yet done, then trigger resize
+            initPropagation3DIfNeeded();
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 10);
         }
     }
 
@@ -828,8 +831,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (controls3D) controls3D.style.display = '';
             if (useCases) useCases.style.display = 'none';
             if (patternExplanation) patternExplanation.style.display = '';
+            // Initialize 3D antenna if not yet done
+            initAntenna3DIfNeeded();
             // Update Antenna3D with current state
             Antenna3D.update(state.antenna.type, state.antenna.frequencyKey);
+            // Trigger resize to update 3D renderer dimensions
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 10);
         }
     }
 
@@ -987,26 +994,40 @@ document.addEventListener('DOMContentLoaded', () => {
     // ============================================
     // Initialization
     // ============================================
+    let antenna3DInitialized = false;
+    let propagation3DInitialized = false;
+
     function init(): void {
         resizeAllCanvases();
         setupEventListeners();
         updateAntennaUI();
         updateFrequencyUI();
 
-        const antenna3DCanvas = document.getElementById('antenna-3d-canvas') as HTMLCanvasElement | null;
-        if (antenna3DCanvas) {
-            Antenna3D.init(antenna3DCanvas);
-            console.log('3D Antenna visualization initialized');
-        }
-
-        const propagation3DCanvas = document.getElementById('propagation-3d-canvas') as HTMLCanvasElement | null;
-        if (propagation3DCanvas) {
-            Propagation3D.init(propagation3DCanvas);
-            console.log('3D Propagation visualization initialized');
-        }
+        // 3D modules are initialized lazily when first switched to 3D view
+        // This ensures canvases have proper dimensions (not hidden)
 
         requestAnimationFrame(animate);
         console.log('RF Explorer initialized');
+    }
+
+    function initAntenna3DIfNeeded(): void {
+        if (antenna3DInitialized) return;
+        const antenna3DCanvas = document.getElementById('antenna-3d-canvas') as HTMLCanvasElement | null;
+        if (antenna3DCanvas) {
+            Antenna3D.init(antenna3DCanvas);
+            antenna3DInitialized = true;
+            console.log('3D Antenna visualization initialized (lazy)');
+        }
+    }
+
+    function initPropagation3DIfNeeded(): void {
+        if (propagation3DInitialized) return;
+        const propagation3DCanvas = document.getElementById('propagation-3d-canvas') as HTMLCanvasElement | null;
+        if (propagation3DCanvas) {
+            Propagation3D.init(propagation3DCanvas);
+            propagation3DInitialized = true;
+            console.log('3D Propagation visualization initialized (lazy)');
+        }
     }
 
 
