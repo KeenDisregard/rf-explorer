@@ -444,7 +444,7 @@ function buildRadiationPattern(type: AntennaType, color: number): void {
         wireframe: true
     });
     const wireMesh = new THREE.Mesh(geometry.clone(), wireMat);
-    wireMesh.position.y = 0.5;
+    wireMesh.position.y = 0;
     patternMesh.add(wireMesh);
 }
 
@@ -579,7 +579,7 @@ function createPencilPattern(): THREE.BufferGeometry {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    geometry.rotateX(Math.PI / 2);
+    geometry.rotateY(Math.PI);
 
     return geometry;
 }

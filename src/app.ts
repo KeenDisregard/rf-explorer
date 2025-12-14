@@ -30,10 +30,7 @@ interface AppState {
         trees: boolean;
         exterior: boolean;
     };
-    comparison: {
-        a: { antenna: AntennaType; freq: FrequencyKey };
-        b: { antenna: AntennaType; freq: FrequencyKey };
-    };
+
     animation: {
         time: number;
         lastFrameTime: number;
@@ -84,10 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
             trees: false,
             exterior: false
         },
-        comparison: {
-            a: { antenna: 'omni', freq: 900 },
-            b: { antenna: 'yagi', freq: 5000 }
-        },
+
         animation: {
             time: 0,
             lastFrameTime: 0
@@ -100,14 +94,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const heroCanvas = document.getElementById('hero-canvas') as HTMLCanvasElement | null;
     const antennaCanvas = document.getElementById('antenna-canvas') as HTMLCanvasElement | null;
     const frequencyCanvas = document.getElementById('frequency-canvas') as HTMLCanvasElement | null;
-    const comparisonCanvasA = document.getElementById('comparison-canvas-a') as HTMLCanvasElement | null;
-    const comparisonCanvasB = document.getElementById('comparison-canvas-b') as HTMLCanvasElement | null;
+
 
     const heroCtx = heroCanvas?.getContext('2d');
     const antennaCtx = antennaCanvas?.getContext('2d');
     const frequencyCtx = frequencyCanvas?.getContext('2d');
-    const compCtxA = comparisonCanvasA?.getContext('2d');
-    const compCtxB = comparisonCanvasB?.getContext('2d');
+
 
     // ============================================
     // Utility Functions
@@ -127,8 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
         resizeCanvas(heroCanvas);
         resizeCanvas(antennaCanvas);
         resizeCanvas(frequencyCanvas);
-        resizeCanvas(comparisonCanvasA);
-        resizeCanvas(comparisonCanvasB);
+
     }
 
     // Debounce resize
@@ -472,7 +463,7 @@ document.addEventListener('DOMContentLoaded', () => {
         signalLevels.push({ x: endX, signal: currentSignal });
 
         const numWaves = 15;
-        const yOffset = freqKey === 900 ? -30 : freqKey === 2400 ? -10 : freqKey === 5000 ? 10 : 30;
+        const yOffset = 0;
 
         for (let w = 0; w < numWaves; w++) {
             const wavePhase = ((time * waveSpeed + w * wavelengthPx) % range);
@@ -538,60 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ============================================
-    // Comparison View
-    // ============================================
-    function drawComparison(
-        ctx: CanvasRenderingContext2D | null | undefined,
-        canvas: HTMLCanvasElement | null,
-        config: { antenna: AntennaType; freq: FrequencyKey },
-        time: number
-    ): void {
-        if (!ctx || !canvas) return;
 
-        const { width, height } = canvas.getBoundingClientRect();
-        ctx.clearRect(0, 0, width, height);
-
-        const centerX = width / 2;
-        const centerY = height / 2;
-        const maxRadius = Math.min(width, height) * 0.35;
-
-        const pattern = RFPhysics.radiationPattern(config.antenna, 360);
-        const freqBand = RFPhysics.FREQUENCY_BANDS[config.freq];
-
-        if (!pattern.length || !freqBand) return;
-
-        const pulsePhase = Math.sin(time * 2) * 0.05 + 1;
-
-        ctx.beginPath();
-        for (let i = 0; i < pattern.length; i++) {
-            const { angle, gain } = pattern[i];
-            const radius = gain * maxRadius * pulsePhase;
-            const x = centerX + Math.cos(angle - Math.PI / 2) * radius;
-            const y = centerY + Math.sin(angle - Math.PI / 2) * radius;
-
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-
-        const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, maxRadius);
-        gradient.addColorStop(0, freqBand.color + '50');
-        gradient.addColorStop(1, freqBand.color + '10');
-        ctx.fillStyle = gradient;
-        ctx.fill();
-
-        ctx.strokeStyle = freqBand.color;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        drawAntennaIcon(ctx, centerX, centerY, config.antenna, freqBand.color);
-
-        const antenna = RFPhysics.ANTENNA_TYPES[config.antenna];
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-        ctx.font = '11px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${antenna.gainDbi} dBi   |   ${antenna.horizontalBeamwidth}°`, centerX, height - 15);
-    }
 
     // ============================================
     // Geometry Display
@@ -954,21 +892,7 @@ document.addEventListener('DOMContentLoaded', () => {
             Propagation3D.resetCamera();
         });
 
-        document.getElementById('config-a-antenna')?.addEventListener('change', (e) => {
-            state.comparison.a.antenna = (e.target as HTMLSelectElement).value as AntennaType;
-        });
 
-        document.getElementById('config-a-freq')?.addEventListener('change', (e) => {
-            state.comparison.a.freq = parseInt((e.target as HTMLSelectElement).value) as FrequencyKey;
-        });
-
-        document.getElementById('config-b-antenna')?.addEventListener('change', (e) => {
-            state.comparison.b.antenna = (e.target as HTMLSelectElement).value as AntennaType;
-        });
-
-        document.getElementById('config-b-freq')?.addEventListener('change', (e) => {
-            state.comparison.b.freq = parseInt((e.target as HTMLSelectElement).value) as FrequencyKey;
-        });
 
 
         // The auto-rotate and reset-camera handlers work with the controls in the unified antenna section
@@ -995,8 +919,7 @@ document.addEventListener('DOMContentLoaded', () => {
         drawHero(time);
         drawAntennaPattern(time);
         drawFrequencyPropagation(time);
-        drawComparison(compCtxA, comparisonCanvasA, state.comparison.a, time);
-        drawComparison(compCtxB, comparisonCanvasB, state.comparison.b, time);
+
 
         requestAnimationFrame(animate);
     }
