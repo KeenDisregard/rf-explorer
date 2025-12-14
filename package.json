@@ -1,0 +1,26 @@
+{
+  "name": "rf-explorer",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Interactive physics-based visualization of antenna types and radio frequency characteristics",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "echo \"Tests will be added\" && exit 0"
+  },
+  "keywords": [
+    "rf",
+    "antenna",
+    "physics",
+    "visualization",
+    "educational"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/three": "^0.182.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.7"
+  }
+}
