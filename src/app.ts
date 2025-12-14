@@ -22,6 +22,7 @@ interface AppState {
         band: FrequencyKey;
         playing: boolean;
         compareAll: boolean;
+        viewMode: '2d' | '3d';
     };
     environment: {
         walls: boolean;
@@ -73,7 +74,8 @@ document.addEventListener('DOMContentLoaded', () => {
         frequency: {
             band: 900,
             playing: true,
-            compareAll: false
+            compareAll: false,
+            viewMode: '2d'
         },
         environment: {
             walls: true,
@@ -329,7 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const centerY = height / 2;
 
         const obstacles: Obstacle[] = [];
-        let currentX = startX + 80;
+        const currentX = startX + 80;
 
         if (state.environment.walls) {
             const wallSpacing = (endX - startX - 200) / 4;
@@ -773,6 +775,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (playIcon) playIcon.textContent = state.frequency.playing ? '⏸' : '▶';
     }
 
+    function updateViewMode(): void {
+        const container2D = document.getElementById('propagation-2d-container');
+        const container3D = document.getElementById('propagation-3d-container');
+        const btn2D = document.getElementById('btn-view-2d');
+        const btn3D = document.getElementById('btn-view-3d');
+        const resetViewBtn = document.getElementById('btn-reset-view');
+
+        if (state.frequency.viewMode === '2d') {
+            // Show 2D, hide 3D
+            if (container2D) container2D.style.display = '';
+            if (container3D) container3D.style.display = 'none';
+            if (btn2D) btn2D.classList.add('active');
+            if (btn3D) btn3D.classList.remove('active');
+            if (resetViewBtn) resetViewBtn.style.display = 'none';
+        } else {
+            // Show 3D, hide 2D
+            if (container2D) container2D.style.display = 'none';
+            if (container3D) container3D.style.display = '';
+            if (btn2D) btn2D.classList.remove('active');
+            if (btn3D) btn3D.classList.add('active');
+            if (resetViewBtn) resetViewBtn.style.display = '';
+        }
+    }
+
     // ============================================
     // Event Handlers
     // ============================================
@@ -803,24 +829,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.frequency.band = parseInt((btn as HTMLElement).dataset.freq ?? '900') as FrequencyKey;
                 state.frequency.compareAll = false;
                 updateFrequencyUI();
+                // Sync with 3D propagation
+                Propagation3D.setFrequency(state.frequency.band);
             });
         });
 
+        // Environment toggles - sync 2D state with 3D
         document.getElementById('toggle-walls')?.addEventListener('change', (e) => {
             state.environment.walls = (e.target as HTMLInputElement).checked;
+            Propagation3D.updateConfig({ walls: state.environment.walls });
         });
 
         document.getElementById('toggle-trees')?.addEventListener('change', (e) => {
             state.environment.trees = (e.target as HTMLInputElement).checked;
+            Propagation3D.updateConfig({ trees: state.environment.trees });
         });
 
         document.getElementById('toggle-exterior')?.addEventListener('change', (e) => {
             state.environment.exterior = (e.target as HTMLInputElement).checked;
+            Propagation3D.updateConfig({ exterior: state.environment.exterior });
+        });
+
+        // 2D/3D View Toggle
+        document.getElementById('btn-view-2d')?.addEventListener('click', () => {
+            state.frequency.viewMode = '2d';
+            updateViewMode();
+        });
+
+        document.getElementById('btn-view-3d')?.addEventListener('click', () => {
+            state.frequency.viewMode = '3d';
+            updateViewMode();
         });
 
         document.getElementById('btn-play')?.addEventListener('click', () => {
             state.frequency.playing = !state.frequency.playing;
             updateFrequencyUI();
+            // Sync with 3D propagation
+            Propagation3D.setPlaying(state.frequency.playing);
         });
 
         document.getElementById('btn-compare')?.addEventListener('click', () => {
@@ -830,6 +875,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.classList.toggle('active', state.frequency.compareAll);
                 btn.textContent = state.frequency.compareAll ? 'Single View' : 'Compare All';
             }
+            // Sync with 3D propagation
+            Propagation3D.setCompareAll(state.frequency.compareAll);
+        });
+
+        // Reset View button (for 3D mode)
+        document.getElementById('btn-reset-view')?.addEventListener('click', () => {
+            Propagation3D.resetCamera();
         });
 
         document.getElementById('config-a-antenna')?.addEventListener('change', (e) => {
@@ -914,7 +966,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const propagation3DCanvas = document.getElementById('propagation-3d-canvas') as HTMLCanvasElement | null;
         if (propagation3DCanvas) {
             Propagation3D.init(propagation3DCanvas);
-            setup3DPropagationEventListeners();
             console.log('3D Propagation visualization initialized');
         }
 
@@ -922,53 +973,7 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('RF Explorer initialized');
     }
 
-    // ============================================
-    // 3D Propagation Event Handlers
-    // ============================================
-    function setup3DPropagationEventListeners(): void {
-        document.getElementById('toggle-walls-3d')?.addEventListener('change', (e) => {
-            Propagation3D.updateConfig({ walls: (e.target as HTMLInputElement).checked });
-        });
 
-        document.getElementById('toggle-trees-3d')?.addEventListener('change', (e) => {
-            Propagation3D.updateConfig({ trees: (e.target as HTMLInputElement).checked });
-        });
-
-        document.getElementById('toggle-exterior-3d')?.addEventListener('change', (e) => {
-            Propagation3D.updateConfig({ exterior: (e.target as HTMLInputElement).checked });
-        });
-
-        document.querySelectorAll('.freq-btn-3d').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.freq-btn-3d').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                Propagation3D.setFrequency(parseInt((btn as HTMLElement).dataset.freq ?? '900') as FrequencyKey);
-            });
-        });
-
-        let playing3D = true;
-        document.getElementById('btn-play-3d')?.addEventListener('click', () => {
-            playing3D = !playing3D;
-            Propagation3D.setPlaying(playing3D);
-            const playIcon = document.getElementById('play-icon-3d');
-            if (playIcon) playIcon.textContent = playing3D ? '⏸' : '▶';
-        });
-
-        let compareAll3D = false;
-        document.getElementById('btn-compare-3d')?.addEventListener('click', () => {
-            compareAll3D = !compareAll3D;
-            Propagation3D.setCompareAll(compareAll3D);
-            const btn = document.getElementById('btn-compare-3d');
-            if (btn) {
-                btn.textContent = compareAll3D ? 'Single View' : 'Compare All';
-                btn.classList.toggle('active', compareAll3D);
-            }
-        });
-
-        document.getElementById('btn-reset-propagation')?.addEventListener('click', () => {
-            Propagation3D.resetCamera();
-        });
-    }
 
     init();
 });

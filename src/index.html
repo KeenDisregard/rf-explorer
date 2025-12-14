@@ -30,6 +30,33 @@
                 <span class="title-explorer">Explorer</span>
             </h1>
             <p class="hero-subtitle">Interactive Physics of Antennas & Radio Frequencies</p>
+            <p class="hero-intro">
+                Explore the invisible world of radio waves through hands-on visualizations.
+                Discover how antenna designs shape electromagnetic radiation patterns,
+                why your WiFi signal struggles through walls, and the physics that connects
+                every wireless device on Earth. No equations required—just curiosity.
+            </p>
+            <div class="hero-attribution">
+                by <span class="author-name">Evan Driscoll</span>
+                <span class="author-links">
+                    <a href="https://x.com/KeenDisregard" target="_blank" rel="noopener noreferrer" class="author-link"
+                        title="Follow on X">
+                        <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                        </svg>
+                        <span class="sr-only">X (Twitter)</span>
+                    </a>
+                    <a href="https://github.com/KeenDisregard" target="_blank" rel="noopener noreferrer"
+                        class="author-link" title="View on GitHub">
+                        <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+                        </svg>
+                        <span class="sr-only">GitHub</span>
+                    </a>
+                </span>
+            </div>
             <div class="hero-actions">
                 <button id="btn-antenna" class="btn btn-primary">
                     <span class="btn-icon">📡</span>
@@ -138,6 +165,15 @@
         <div class="frequency-explorer">
             <!-- Environment Controls -->
             <div class="control-panel glass-panel">
+                <!-- View Toggle -->
+                <div class="view-toggle-container">
+                    <span class="view-toggle-label">View Mode</span>
+                    <div class="view-toggle-buttons">
+                        <button class="view-toggle-btn active" data-view="2d" id="btn-view-2d">2D</button>
+                        <button class="view-toggle-btn" data-view="3d" id="btn-view-3d">3D</button>
+                    </div>
+                </div>
+
                 <h3>Environment</h3>
                 <div class="environment-controls">
                     <label class="toggle-control">
@@ -200,31 +236,63 @@
                         <span id="play-icon">▶</span>
                     </button>
                     <button id="btn-compare" class="btn btn-outline">Compare All</button>
+                    <button id="btn-reset-view" class="btn btn-outline" style="display: none;">Reset View</button>
                 </div>
             </div>
 
-            <!-- Propagation Visualization -->
-            <div class="visualization-container propagation-viz">
-                <canvas id="frequency-canvas"></canvas>
-                <div class="legend glass-panel">
-                    <div class="legend-item">
-                        <span class="legend-color" style="background: var(--freq-900)"></span>
-                        <span>900 MHz - Best penetration</span>
+            <!-- Propagation Visualization Container -->
+            <div class="propagation-viz-wrapper">
+                <!-- 2D Visualization -->
+                <div class="visualization-container propagation-viz propagation-2d-view" id="propagation-2d-container">
+                    <canvas id="frequency-canvas"></canvas>
+                    <div class="legend glass-panel">
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: var(--freq-900)"></span>
+                            <span>900 MHz - Best penetration</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: var(--freq-2400)"></span>
+                            <span>2.4 GHz - Balanced</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: var(--freq-5000)"></span>
+                            <span>5 GHz - Faster, shorter range</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: var(--freq-6000)"></span>
+                            <span>6 GHz - Fastest, shortest range</span>
+                        </div>
+                        <div class="time-disclaimer">
+                            ⏱️ Time slowed ~10¹⁰× for visualization
+                        </div>
                     </div>
-                    <div class="legend-item">
-                        <span class="legend-color" style="background: var(--freq-2400)"></span>
-                        <span>2.4 GHz - Balanced</span>
+                </div>
+
+                <!-- 3D Visualization -->
+                <div class="visualization-container-3d propagation-3d-viz propagation-3d-view"
+                    id="propagation-3d-container" style="display: none;">
+                    <canvas id="propagation-3d-canvas"></canvas>
+                    <div class="propagation-3d-overlay glass-panel">
+                        <p class="info-hint">🖱️ Drag to orbit • Scroll to zoom • Watch waves attenuate through
+                            obstacles</p>
                     </div>
-                    <div class="legend-item">
-                        <span class="legend-color" style="background: var(--freq-5000)"></span>
-                        <span>5 GHz - Faster, shorter range</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="legend-color" style="background: var(--freq-6000)"></span>
-                        <span>6 GHz - Fastest, shortest range</span>
-                    </div>
-                    <div class="time-disclaimer">
-                        ⏱️ Time slowed ~10¹⁰× for visualization
+                    <div class="propagation-3d-legend glass-panel">
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: var(--freq-900)"></span>
+                            <span>900 MHz</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: var(--freq-2400)"></span>
+                            <span>2.4 GHz</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: var(--freq-5000)"></span>
+                            <span>5 GHz</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: var(--freq-6000)"></span>
+                            <span>6 GHz</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -261,81 +329,7 @@
         </div>
     </section>
 
-    <!-- 3D Propagation Visualization Section -->
-    <section id="propagation-3d-section" class="section propagation-3d-section">
-        <div class="section-header">
-            <h2>3D Wave Propagation</h2>
-            <p class="section-desc">Watch radio waves travel through obstacles in 3D space</p>
-        </div>
-
-        <div class="propagation-3d-container">
-            <!-- 3D Canvas -->
-            <div class="visualization-container-3d propagation-3d-viz">
-                <canvas id="propagation-3d-canvas"></canvas>
-                <div class="propagation-3d-overlay glass-panel">
-                    <p class="info-hint">🖱️ Drag to orbit • Scroll to zoom • Watch waves attenuate through obstacles
-                    </p>
-                </div>
-                <div class="propagation-3d-legend glass-panel">
-                    <div class="legend-item">
-                        <span class="legend-color" style="background: var(--freq-900)"></span>
-                        <span>900 MHz</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="legend-color" style="background: var(--freq-2400)"></span>
-                        <span>2.4 GHz</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="legend-color" style="background: var(--freq-5000)"></span>
-                        <span>5 GHz</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="legend-color" style="background: var(--freq-6000)"></span>
-                        <span>6 GHz</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Controls -->
-            <div class="propagation-3d-controls glass-panel">
-                <h3>3D Scene Controls</h3>
-
-                <div class="environment-controls">
-                    <label class="toggle-control">
-                        <input type="checkbox" id="toggle-walls-3d" checked>
-                        <span class="toggle-slider"></span>
-                        <span class="toggle-label">Interior Walls</span>
-                    </label>
-                    <label class="toggle-control">
-                        <input type="checkbox" id="toggle-trees-3d">
-                        <span class="toggle-slider"></span>
-                        <span class="toggle-label">100m Tree Zone</span>
-                    </label>
-                    <label class="toggle-control">
-                        <input type="checkbox" id="toggle-exterior-3d">
-                        <span class="toggle-slider"></span>
-                        <span class="toggle-label">Exterior Wall</span>
-                    </label>
-                </div>
-
-                <h3>Frequency</h3>
-                <div class="freq-band-selector compact">
-                    <button class="freq-btn-3d active" data-freq="900">900 MHz</button>
-                    <button class="freq-btn-3d" data-freq="2400">2.4 GHz</button>
-                    <button class="freq-btn-3d" data-freq="5000">5 GHz</button>
-                    <button class="freq-btn-3d" data-freq="6000">6 GHz</button>
-                </div>
-
-                <div class="propagation-3d-actions">
-                    <button id="btn-play-3d" class="btn btn-icon-only">
-                        <span id="play-icon-3d">⏸</span>
-                    </button>
-                    <button id="btn-compare-3d" class="btn btn-outline">Compare All</button>
-                    <button id="btn-reset-propagation" class="btn btn-outline">Reset View</button>
-                </div>
-            </div>
-        </div>
-    </section>
+    <!-- 3D Propagation Section removed - now integrated into Frequency Propagation section above -->
 
     <!-- 3D Antenna Visualization Section -->
     <section id="antenna-3d-section" class="section antenna-3d-section">
