@@ -1,30 +1,21 @@
 /**
  * RF Explorer - Main Application Entry Point
- * This file initializes the application and sets up event handlers
+ * All modules now migrated to TypeScript
  */
 
 import './styles/index.css';
-import * as RFPhysics from './lib/physics';
 
-// Re-export physics for global access (temporary during migration)
+// Import physics module for global access (still used by some HTML inline scripts)
+import * as RFPhysics from './lib/physics';
 (window as unknown as { RFPhysics: typeof RFPhysics }).RFPhysics = RFPhysics;
 
-console.log('RF Explorer initialized with TypeScript');
-console.log('Available frequency bands:', Object.keys(RFPhysics.FREQUENCY_BANDS));
+// Import 3D modules for global access
+import * as Antenna3D from './lib/antenna3d';
+import * as Propagation3D from './lib/propagation3d';
+(window as unknown as { Antenna3D: typeof Antenna3D }).Antenna3D = Antenna3D;
+(window as unknown as { Propagation3D: typeof Propagation3D }).Propagation3D = Propagation3D;
 
-// TODO: Migrate remaining modules (index.js, antenna3d.js, propagation3d.js) to TypeScript
-// For now, load them dynamically to maintain functionality during transition
+// Import main application (initializes on DOMContentLoaded)
+import './app';
 
-// Load legacy scripts for backward compatibility during migration
-const legacyScripts = [
-    '../physics.js',      // Original IIFE version (still needed for legacy consumers)
-    '../antenna3d.js',
-    '../propagation3d.js',
-    '../index.js'
-];
-
-legacyScripts.forEach(script => {
-    const scriptEl = document.createElement('script');
-    scriptEl.src = script;
-    document.body.appendChild(scriptEl);
-});
+console.log('RF Explorer - Full TypeScript build');

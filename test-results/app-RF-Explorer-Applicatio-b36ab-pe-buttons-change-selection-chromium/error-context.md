@@ -1,0 +1,241 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e5]:
+      - heading "RF Explorer" [level=1] [ref=e6]
+      - paragraph [ref=e7]: Interactive Physics of Antennas & Radio Frequencies
+      - generic [ref=e8]:
+        - button "📡 Antenna Patterns" [ref=e9] [cursor=pointer]:
+          - generic [ref=e10]: 📡
+          - text: Antenna Patterns
+        - button "〰️ Frequency Explorer" [ref=e11] [cursor=pointer]:
+          - generic [ref=e12]: 〰️
+          - text: Frequency Explorer
+    - generic [ref=e14]: Scroll to explore
+  - generic [ref=e16]:
+    - generic [ref=e17]:
+      - heading "Antenna Radiation Patterns" [level=2] [ref=e18]
+      - paragraph [ref=e19]: See how different antenna designs focus electromagnetic energy
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - heading "Antenna Type" [level=3] [ref=e22]
+        - generic [ref=e23]:
+          - button "Omnidirectional" [ref=e24] [cursor=pointer]:
+            - generic [ref=e26]: Omnidirectional
+          - button "Yagi-Uda" [active] [ref=e27] [cursor=pointer]:
+            - generic [ref=e29]: Yagi-Uda
+          - button "Parabolic Dish" [ref=e30] [cursor=pointer]:
+            - generic [ref=e32]: Parabolic Dish
+        - heading "Operating Frequency" [level=3] [ref=e33]
+        - generic [ref=e34]:
+          - slider [ref=e35] [cursor=pointer]: "1"
+          - generic [ref=e36]:
+            - generic [ref=e37]: 900 MHz
+            - generic [ref=e38]: 2.4 GHz
+            - generic [ref=e39]: 5 GHz
+            - generic [ref=e40]: 6 GHz
+        - generic [ref=e41]:
+          - generic [ref=e42]:
+            - generic [ref=e43]: Gain
+            - generic [ref=e44]: 12 dBi
+          - generic [ref=e45]:
+            - generic [ref=e46]: Beam Width
+            - generic [ref=e47]: 50°
+          - generic [ref=e48]:
+            - generic [ref=e49]: Element Length
+            - generic [ref=e50]: ~6.2 cm
+      - generic [ref=e53]:
+        - heading "Physical Antenna Size" [level=4] [ref=e54]
+        - generic [ref=e56]:
+          - img [ref=e57]
+          - generic [ref=e64]: 15cm × 6cm
+        - paragraph [ref=e65]: "Antenna elements scale with wavelength: lower frequencies = larger antennas"
+      - generic [ref=e66]:
+        - heading "Yagi-Uda Antenna" [level=3] [ref=e67]
+        - paragraph [ref=e68]: A directional antenna with driven element, reflector, and directors that focus energy into a beam. More elements = narrower beam and higher gain.
+        - generic [ref=e69]:
+          - heading "Common Uses" [level=4] [ref=e70]
+          - list [ref=e71]:
+            - listitem [ref=e72]: → Point-to-point links
+            - listitem [ref=e73]: → Long-range WiFi
+            - listitem [ref=e74]: → Amateur radio
+            - listitem [ref=e75]: → TV reception
+  - generic [ref=e76]:
+    - generic [ref=e77]:
+      - heading "Frequency Propagation" [level=2] [ref=e78]
+      - paragraph [ref=e79]: Compare how different frequencies travel through obstacles
+    - generic [ref=e80]:
+      - generic [ref=e81]:
+        - heading "Environment" [level=3] [ref=e82]
+        - generic [ref=e83]:
+          - generic [ref=e86] [cursor=pointer]: Interior Walls (3)
+          - generic [ref=e89] [cursor=pointer]: 100m Tree Layer
+          - generic [ref=e92] [cursor=pointer]: Exterior Wall
+        - heading "Materials" [level=3] [ref=e93]
+        - generic [ref=e94]:
+          - generic [ref=e95]: Wall Material
+          - combobox [ref=e96] [cursor=pointer]:
+            - option "Drywall (3-5 dB)" [selected]
+            - option "Wood (3-7 dB)"
+            - option "Glass (2-4 dB)"
+            - option "Concrete (10-18 dB)"
+            - option "Brick (8-16 dB)"
+          - generic [ref=e97]: Tree Density
+          - combobox [ref=e98] [cursor=pointer]:
+            - option "Sparse"
+            - option "Medium" [selected]
+            - option "Dense"
+        - heading "Frequency Band" [level=3] [ref=e99]
+        - generic [ref=e100]:
+          - button "900 MHz HaLow" [ref=e101] [cursor=pointer]:
+            - generic [ref=e103]:
+              - text: 900 MHz
+              - text: HaLow
+          - button "2.4 GHz WiFi" [ref=e104] [cursor=pointer]:
+            - generic [ref=e106]:
+              - text: 2.4 GHz
+              - text: WiFi
+          - button "5 GHz WiFi 5" [ref=e107] [cursor=pointer]:
+            - generic [ref=e109]:
+              - text: 5 GHz
+              - text: WiFi 5
+          - button "6 GHz WiFi 6E" [ref=e110] [cursor=pointer]:
+            - generic [ref=e112]:
+              - text: 6 GHz
+              - text: WiFi 6E
+        - generic [ref=e113]:
+          - button "⏸" [ref=e114] [cursor=pointer]:
+            - generic [ref=e115]: ⏸
+          - button "Compare All" [ref=e116] [cursor=pointer]
+      - generic [ref=e119]:
+        - generic [ref=e122]: 900 MHz - Best penetration
+        - generic [ref=e125]: 2.4 GHz - Balanced
+        - generic [ref=e128]: 5 GHz - Faster, shorter range
+        - generic [ref=e131]: 6 GHz - Fastest, shortest range
+        - generic [ref=e132]: ⏱️ Time slowed ~10¹⁰× for visualization
+      - generic [ref=e133]:
+        - heading "900 MHz (HaLow)" [level=3] [ref=e134]
+        - generic [ref=e135]:
+          - generic [ref=e136]:
+            - generic [ref=e137]: Wavelength
+            - generic [ref=e138]: ~33.3 cm
+          - generic [ref=e139]:
+            - generic [ref=e140]: Typical Range
+            - generic [ref=e141]: 2.0 km
+          - generic [ref=e142]:
+            - generic [ref=e143]: Wall Penetration
+            - generic [ref=e144]: 10+ walls
+          - generic [ref=e145]:
+            - generic [ref=e146]: Max Speed
+            - generic [ref=e147]: ~30 Mbps
+          - generic [ref=e148]:
+            - generic [ref=e149]: Tree Attenuation
+            - generic [ref=e150]: ~0.05 dB/m
+        - paragraph [ref=e151]: Sub-GHz frequencies excel at long-range IoT applications. The longer wavelength diffracts around obstacles effectively, making it ideal for smart agriculture, industrial sensors, and rural connectivity.
+  - generic [ref=e152]:
+    - generic [ref=e153]:
+      - heading "3D Wave Propagation" [level=2] [ref=e154]
+      - paragraph [ref=e155]: Watch radio waves travel through obstacles in 3D space
+    - generic [ref=e156]:
+      - generic [ref=e157]:
+        - paragraph [ref=e160]: 🖱️ Drag to orbit • Scroll to zoom • Watch waves attenuate through obstacles
+        - generic [ref=e161]:
+          - generic [ref=e164]: 900 MHz
+          - generic [ref=e167]: 2.4 GHz
+          - generic [ref=e170]: 5 GHz
+          - generic [ref=e173]: 6 GHz
+      - generic [ref=e174]:
+        - heading "3D Scene Controls" [level=3] [ref=e175]
+        - generic [ref=e176]:
+          - generic [ref=e179] [cursor=pointer]: Interior Walls
+          - generic [ref=e182] [cursor=pointer]: 100m Tree Zone
+          - generic [ref=e185] [cursor=pointer]: Exterior Wall
+        - heading "Frequency" [level=3] [ref=e186]
+        - generic [ref=e187]:
+          - button "900 MHz" [ref=e188] [cursor=pointer]
+          - button "2.4 GHz" [ref=e189] [cursor=pointer]
+          - button "5 GHz" [ref=e190] [cursor=pointer]
+          - button "6 GHz" [ref=e191] [cursor=pointer]
+        - generic [ref=e192]:
+          - button "⏸" [ref=e193] [cursor=pointer]:
+            - generic [ref=e194]: ⏸
+          - button "Compare All" [ref=e195] [cursor=pointer]
+          - button "Reset View" [ref=e196] [cursor=pointer]
+  - generic [ref=e197]:
+    - generic [ref=e198]:
+      - heading "3D Antenna Visualization" [level=2] [ref=e199]
+      - paragraph [ref=e200]: Explore antenna radiation patterns in three dimensions
+    - generic [ref=e201]:
+      - generic [ref=e202]:
+        - heading "3D View Controls" [level=3] [ref=e203]
+        - generic [ref=e204]:
+          - button "Omnidirectional" [ref=e205] [cursor=pointer]:
+            - generic [ref=e206]: Omnidirectional
+          - button "Yagi-Uda" [ref=e207] [cursor=pointer]:
+            - generic [ref=e208]: Yagi-Uda
+          - button "Parabolic Dish" [ref=e209] [cursor=pointer]:
+            - generic [ref=e210]: Parabolic Dish
+        - heading "Operating Frequency" [level=3] [ref=e211]
+        - generic [ref=e212]:
+          - slider [ref=e213] [cursor=pointer]: "1"
+          - generic [ref=e214]:
+            - generic [ref=e215]: 900 MHz
+            - generic [ref=e216]: 2.4 GHz
+            - generic [ref=e217]: 5 GHz
+            - generic [ref=e218]: 6 GHz
+        - generic [ref=e219]:
+          - generic [ref=e222] [cursor=pointer]: Auto-Rotate
+          - button "Reset View" [ref=e223] [cursor=pointer]
+        - paragraph [ref=e225]: 🖱️ Drag to rotate • Scroll to zoom • Right-drag to pan
+      - generic [ref=e228]:
+        - generic [ref=e229]:
+          - generic [ref=e230]: 📡
+          - generic [ref=e231]: Antenna model with frequency-scaled geometry
+        - generic [ref=e232]:
+          - generic [ref=e233]: 🌐
+          - generic [ref=e234]: 3D radiation pattern showing signal distribution
+      - generic [ref=e235]:
+        - heading "Understanding 3D Patterns" [level=3] [ref=e236]
+        - generic [ref=e237]:
+          - generic [ref=e238]:
+            - 'heading "🍩 Omni: Toroidal" [level=4] [ref=e239]'
+            - paragraph [ref=e240]: Donut-shaped pattern radiates equally in all horizontal directions, with nulls directly above and below.
+          - generic [ref=e241]:
+            - 'heading "🎯 Yagi: Directional Lobe" [level=4] [ref=e242]'
+            - paragraph [ref=e243]: Main lobe points forward with smaller side lobes. Length increases with wavelength.
+          - generic [ref=e244]:
+            - 'heading "✏️ Dish: Pencil Beam" [level=4] [ref=e245]'
+            - paragraph [ref=e246]: Extremely narrow beam for maximum range. Dish size scales inversely with frequency.
+  - generic [ref=e247]:
+    - generic [ref=e248]:
+      - heading "Side-by-Side Comparison" [level=2] [ref=e249]
+      - paragraph [ref=e250]: Compare antenna + frequency combinations in real scenarios
+    - generic [ref=e251]:
+      - generic [ref=e252]:
+        - heading "Configuration A" [level=4] [ref=e253]
+        - combobox [ref=e254] [cursor=pointer]:
+          - option "Omnidirectional" [selected]
+          - option "Yagi-Uda"
+          - option "Parabolic Dish"
+        - combobox [ref=e255] [cursor=pointer]:
+          - option "900 MHz" [selected]
+          - option "2.4 GHz"
+          - option "5 GHz"
+          - option "6 GHz"
+      - generic [ref=e257]: VS
+      - generic [ref=e258]:
+        - heading "Configuration B" [level=4] [ref=e259]
+        - combobox [ref=e260] [cursor=pointer]:
+          - option "Omnidirectional"
+          - option "Yagi-Uda" [selected]
+          - option "Parabolic Dish"
+        - combobox [ref=e261] [cursor=pointer]:
+          - option "900 MHz"
+          - option "2.4 GHz"
+          - option "5 GHz" [selected]
+          - option "6 GHz"
+  - contentinfo [ref=e263]:
+    - paragraph [ref=e264]: Built with physics & ❤️ | Antenna data based on real-world specifications
+```

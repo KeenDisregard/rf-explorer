@@ -7,6 +7,7 @@ export default defineConfig({
     retries: process.env.CI ? 2 : 0,
     workers: process.env.CI ? 1 : undefined,
     reporter: 'html',
+    timeout: 60000,
 
     use: {
         baseURL: 'http://localhost:3456',
@@ -21,11 +22,11 @@ export default defineConfig({
         }
     ],
 
-    // Start dev server before running tests
+    // Start Vite dev server before running tests
     webServer: {
-        command: 'npx serve . -p 3456',
+        command: 'npm run dev -- --port 3456',
         url: 'http://localhost:3456',
         reuseExistingServer: !process.env.CI,
-        timeout: 30000
+        timeout: 60000
     }
 });
