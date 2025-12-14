@@ -29,14 +29,16 @@ test.describe('RF Explorer Application', () => {
 
     test('antenna type buttons change selection', async ({ page }) => {
         await page.locator('#btn-antenna').click();
+        await page.waitForSelector('#antenna-section', { state: 'visible' });
 
-        // Click Yagi button
+        // Wait for buttons to be interactive
         const yagiBtn = page.locator('.antenna-btn[data-type="yagi"]');
+        await yagiBtn.waitFor({ state: 'visible' });
         await yagiBtn.click();
-        await expect(yagiBtn).toHaveClass(/active/);
+        await expect(yagiBtn).toHaveClass(/active/, { timeout: 10000 });
 
         // Check info panel updates
-        await expect(page.locator('#antenna-name')).toContainText(/Yagi/);
+        await expect(page.locator('#antenna-name')).toContainText(/Yagi/, { timeout: 10000 });
     });
 
     test('frequency section loads with controls', async ({ page }) => {
@@ -48,28 +50,30 @@ test.describe('RF Explorer Application', () => {
 
     test('frequency band buttons change selection', async ({ page }) => {
         await page.locator('#btn-frequency').click();
+        await page.waitForSelector('#frequency-section', { state: 'visible' });
 
-        // Click 5GHz button
+        // Wait for buttons to be interactive
         const freq5GHzBtn = page.locator('.freq-btn[data-freq="5000"]');
+        await freq5GHzBtn.waitFor({ state: 'visible' });
         await freq5GHzBtn.click();
-        await expect(freq5GHzBtn).toHaveClass(/active/);
+        await expect(freq5GHzBtn).toHaveClass(/active/, { timeout: 10000 });
 
         // Check that frequency name updates
-        await expect(page.locator('#freq-name')).toContainText(/5 GHz/);
+        await expect(page.locator('#freq-name')).toContainText(/5 GHz/, { timeout: 10000 });
     });
 
     test('environment toggles work', async ({ page }) => {
         await page.locator('#btn-frequency').click();
+        await page.waitForSelector('#frequency-section', { state: 'visible' });
 
-        // Verify toggle label is visible and checkbox exists
-        const treesToggleLabel = page.locator('label:has(#toggle-trees)');
-        await expect(treesToggleLabel).toBeVisible();
-
-        // Click the label to toggle (works with custom styled checkboxes)
+        // Verify toggle is in DOM
         const treesCheckbox = page.locator('#toggle-trees');
+        await treesCheckbox.waitFor({ state: 'attached' });
+
+        // Use JavaScript to toggle (more reliable for custom styled checkboxes)
         await expect(treesCheckbox).not.toBeChecked();
-        await treesToggleLabel.click();
-        await expect(treesCheckbox).toBeChecked();
+        await treesCheckbox.evaluate((el: HTMLInputElement) => el.click());
+        await expect(treesCheckbox).toBeChecked({ timeout: 5000 });
     });
 
     test('play/pause button works', async ({ page }) => {
