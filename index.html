@@ -157,6 +157,24 @@
                     </label>
                 </div>
 
+                <h3>Materials</h3>
+                <div class="material-controls">
+                    <label class="select-label">Wall Material</label>
+                    <select id="wall-material" class="select-input compact">
+                        <option value="drywall">Drywall (3-5 dB)</option>
+                        <option value="wood">Wood (3-7 dB)</option>
+                        <option value="glass">Glass (2-4 dB)</option>
+                        <option value="concrete">Concrete (10-18 dB)</option>
+                        <option value="brick">Brick (8-16 dB)</option>
+                    </select>
+                    <label class="select-label">Tree Density</label>
+                    <select id="tree-density" class="select-input compact">
+                        <option value="sparse">Sparse</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="dense">Dense</option>
+                    </select>
+                </div>
+
                 <h3>Frequency Band</h3>
                 <div class="freq-band-selector">
                     <button class="freq-btn active" data-freq="900">
@@ -204,6 +222,9 @@
                     <div class="legend-item">
                         <span class="legend-color" style="background: var(--freq-6000)"></span>
                         <span>6 GHz - Fastest, shortest range</span>
+                    </div>
+                    <div class="time-disclaimer">
+                        ⏱️ Time slowed ~10¹⁰× for visualization
                     </div>
                 </div>
             </div>

@@ -711,6 +711,40 @@ input[type="range"]::-webkit-slider-thumb:active {
     border-radius: 50%;
 }
 
+.time-disclaimer {
+    margin-top: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: var(--text-xs);
+    color: var(--accent-warning);
+    font-style: italic;
+}
+
+/* Material Controls */
+.material-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-lg);
+}
+
+.select-label {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    margin-bottom: var(--space-xs);
+}
+
+.select-input.compact {
+    padding: var(--space-sm);
+    font-size: var(--text-xs);
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
 /* Frequency Info */
 .freq-info h3 {
     font-size: var(--text-lg);

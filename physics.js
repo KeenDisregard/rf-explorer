@@ -6,7 +6,7 @@
 const RFPhysics = (() => {
     // Speed of light in m/s
     const C = 299792458;
-    
+
     // Frequency band definitions
     const FREQUENCY_BANDS = {
         900: {
@@ -62,7 +62,7 @@ const RFPhysics = (() => {
             description: 'The newest WiFi band offers fastest speeds with minimal congestion, but signals struggle with any obstacle. Ideal for same-room connections requiring maximum throughput.'
         }
     };
-    
+
     // Antenna type definitions
     const ANTENNA_TYPES = {
         omni: {
@@ -93,7 +93,84 @@ const RFPhysics = (() => {
             uses: ['Satellite communication', 'Long-range PtP links', 'Radio astronomy', 'Microwave backhaul']
         }
     };
-    
+
+    // Wall material definitions with frequency-dependent attenuation (dB per wall)
+    // Values from IEEE 802.11 channel models and ITU-R P.2040
+    const WALL_MATERIALS = {
+        drywall: {
+            name: 'Drywall/Plasterboard',
+            attenuation: { 900: 2, 2400: 3, 5000: 4, 6000: 5 },
+            description: 'Standard interior wall construction'
+        },
+        wood: {
+            name: 'Wood Paneling',
+            attenuation: { 900: 3, 2400: 4, 5000: 6, 6000: 7 },
+            description: 'Solid wood or wood panel walls'
+        },
+        glass: {
+            name: 'Glass Window',
+            attenuation: { 900: 2, 2400: 3, 5000: 4, 6000: 4 },
+            description: 'Single-pane glass window'
+        },
+        concrete: {
+            name: 'Concrete',
+            attenuation: { 900: 10, 2400: 12, 5000: 15, 6000: 18 },
+            description: 'Reinforced concrete wall'
+        },
+        brick: {
+            name: 'Brick',
+            attenuation: { 900: 8, 2400: 10, 5000: 14, 6000: 16 },
+            description: 'Standard brick wall'
+        },
+        metal: {
+            name: 'Metal/Foil',
+            attenuation: { 900: 25, 2400: 30, 5000: 35, 6000: 40 },
+            description: 'Metal siding, foil insulation, or metal door'
+        }
+    };
+
+    // ITU-R P.833-9 vegetation attenuation model parameters
+    const VEGETATION_MODEL = {
+        // Specific attenuation coefficients (dB/m) at reference frequencies
+        // Based on ITU-R P.833-9 for wooded terrain
+        gamma: 0.6, // Path length exponent
+        getAttenuation: function (frequencyHz, distanceM, density = 'medium') {
+            // Am = A * f^B * d^gamma where f is in GHz, d in meters
+            // A and B depend on vegetation type
+            const fGHz = frequencyHz / 1e9;
+            const densityFactors = { sparse: 0.5, medium: 1.0, dense: 1.8 };
+            const factor = densityFactors[density] || 1.0;
+
+            // Approximate A and B for mixed forest (ITU-R P.833-9)
+            const A = 0.2 * factor;
+            const B = 0.3;
+
+            // Attenuation in dB - note this saturates for long paths
+            const maxAttenuation = 40; // Practical limit from measurements
+            const attenuation = A * Math.pow(fGHz, B) * Math.pow(distanceM, this.gamma);
+            return Math.min(attenuation, maxAttenuation);
+        }
+    };
+
+    /**
+     * Visualization time scale constant
+     * Real wave traverses 30m in 100ns, but we show 30m in ~3 seconds
+     * This means visualization is slowed by factor of ~3×10^7
+     */
+    const TIME_DILATION_FACTOR = 3e7;
+
+    /**
+     * Calculate near-field distance (Fresnel zone boundary)
+     * @param {number} antennaSize - Maximum antenna dimension in meters
+     * @param {number} frequencyHz - Frequency in Hz
+     * @returns {number} Near-field distance in meters
+     */
+    function nearFieldDistance(antennaSize, frequencyHz) {
+        const lambda = C / frequencyHz;
+        // Rayleigh distance: 2D²/λ for far-field boundary
+        return (2 * antennaSize * antennaSize) / lambda;
+    }
+
     /**
      * Calculate wavelength from frequency
      * @param {number} frequencyHz - Frequency in Hz
@@ -102,7 +179,7 @@ const RFPhysics = (() => {
     function wavelength(frequencyHz) {
         return C / frequencyHz;
     }
-    
+
     /**
      * Calculate antenna element length (approximately λ/2 for dipole)
      * @param {number} frequencyHz - Frequency in Hz
@@ -111,7 +188,7 @@ const RFPhysics = (() => {
     function antennaElementLength(frequencyHz) {
         return wavelength(frequencyHz) / 2;
     }
-    
+
     /**
      * Calculate Yagi antenna total length based on number of elements
      * @param {number} frequencyHz - Frequency in Hz
@@ -123,7 +200,7 @@ const RFPhysics = (() => {
         const elementSpacing = lambda * 0.3; // Typical spacing
         const totalLength = elementSpacing * (numElements - 1);
         const elementLength = lambda / 2;
-        
+
         return {
             totalLengthM: totalLength,
             elementLengthM: elementLength,
@@ -133,7 +210,7 @@ const RFPhysics = (() => {
             wavelengthM: lambda
         };
     }
-    
+
     /**
      * Calculate parabolic dish diameter for given gain
      * @param {number} frequencyHz - Frequency in Hz
@@ -148,7 +225,7 @@ const RFPhysics = (() => {
         const gainLinear = Math.pow(10, gainDbi / 10);
         return lambda * Math.sqrt(gainLinear / (Math.PI * Math.PI * efficiency));
     }
-    
+
     /**
      * Calculate Free Space Path Loss (FSPL) in dB
      * @param {number} distanceM - Distance in meters
@@ -161,35 +238,63 @@ const RFPhysics = (() => {
         // Simplified: FSPL = 20*log10(d) + 20*log10(f) - 147.55
         return 20 * Math.log10(distanceM) + 20 * Math.log10(frequencyHz) - 147.55;
     }
-    
+
     /**
-     * Calculate total attenuation through obstacles
+     * Calculate total attenuation through obstacles (enhanced version)
      * @param {number} frequencyKey - Frequency band key (900, 2400, 5000, 6000)
      * @param {number} numWalls - Number of interior walls
      * @param {number} treeDepthM - Depth of tree coverage in meters
      * @param {boolean} hasExteriorWall - Whether there's an exterior wall
+     * @param {object} options - Additional options
+     * @param {string} options.wallMaterial - Wall material type (defaults to 'drywall')
+     * @param {string} options.exteriorMaterial - Exterior wall material (defaults to 'brick')
+     * @param {string} options.treeDensity - Tree density: 'sparse', 'medium', 'dense'
+     * @param {boolean} options.useITUModel - Use ITU-R P.833-9 for trees (defaults to true)
      * @returns {number} Total attenuation in dB
      */
-    function obstacleAttenuation(frequencyKey, numWalls, treeDepthM, hasExteriorWall) {
+    function obstacleAttenuation(frequencyKey, numWalls, treeDepthM, hasExteriorWall, options = {}) {
         const band = FREQUENCY_BANDS[frequencyKey];
         if (!band) return 0;
-        
+
+        const wallMaterial = WALL_MATERIALS[options.wallMaterial] || WALL_MATERIALS.drywall;
+        const exteriorMaterial = WALL_MATERIALS[options.exteriorMaterial] || WALL_MATERIALS.brick;
+        const treeDensity = options.treeDensity || 'medium';
+        const useITUModel = options.useITUModel !== false;
+
         let totalDb = 0;
-        
-        // Wall attenuation
-        totalDb += numWalls * band.wallAttenuationDb;
-        
-        // Tree attenuation
-        totalDb += treeDepthM * band.treeAttenuationDbPerM;
-        
-        // Exterior wall (typically 2x interior wall)
-        if (hasExteriorWall) {
-            totalDb += band.wallAttenuationDb * 2;
+
+        // Wall attenuation using material-specific values
+        const wallLoss = wallMaterial.attenuation[frequencyKey] || band.wallAttenuationDb;
+        totalDb += numWalls * wallLoss;
+
+        // Tree attenuation using ITU-R P.833-9 model or simple linear
+        if (treeDepthM > 0) {
+            if (useITUModel) {
+                totalDb += VEGETATION_MODEL.getAttenuation(band.frequency, treeDepthM, treeDensity);
+            } else {
+                totalDb += treeDepthM * band.treeAttenuationDbPerM;
+            }
         }
-        
+
+        // Exterior wall using material-specific values
+        if (hasExteriorWall) {
+            const extLoss = exteriorMaterial.attenuation[frequencyKey] || (band.wallAttenuationDb * 2);
+            totalDb += extLoss;
+        }
+
         return totalDb;
     }
-    
+
+    /**
+     * Legacy obstacleAttenuation for backward compatibility
+     * (Wraps enhanced version with default options)
+     */
+    function obstacleAttenuationSimple(frequencyKey, numWalls, treeDepthM, hasExteriorWall) {
+        return obstacleAttenuation(frequencyKey, numWalls, treeDepthM, hasExteriorWall, {
+            useITUModel: false
+        });
+    }
+
     /**
      * Calculate signal strength at distance considering obstacles
      * @param {number} frequencyKey - Frequency band key
@@ -202,7 +307,7 @@ const RFPhysics = (() => {
     function signalStrength(frequencyKey, distanceM, txPowerDbm, antennaGainDbi, obstacles = {}) {
         const band = FREQUENCY_BANDS[frequencyKey];
         if (!band || distanceM <= 0) return txPowerDbm + antennaGainDbi;
-        
+
         const fspl = freeSpacePathLoss(distanceM, band.frequency);
         const obstacleDb = obstacleAttenuation(
             frequencyKey,
@@ -210,10 +315,10 @@ const RFPhysics = (() => {
             obstacles.treeDepthM || 0,
             obstacles.exteriorWall || false
         );
-        
+
         return txPowerDbm + antennaGainDbi - fspl - obstacleDb;
     }
-    
+
     /**
      * Generate radiation pattern points for antenna visualization
      * @param {string} antennaType - Type of antenna (omni, yagi, dish)
@@ -223,20 +328,22 @@ const RFPhysics = (() => {
     function radiationPattern(antennaType, numPoints = 360) {
         const antenna = ANTENNA_TYPES[antennaType];
         if (!antenna) return [];
-        
+
         const points = [];
         const beamwidthRad = (antenna.horizontalBeamwidth / 2) * (Math.PI / 180);
-        
+
         for (let i = 0; i < numPoints; i++) {
             const angle = (i / numPoints) * 2 * Math.PI;
             let gain;
-            
+
             switch (antenna.patternType) {
                 case 'toroid':
-                    // Omnidirectional: constant in azimuth, cosine in elevation
-                    gain = 0.7 + 0.3 * Math.abs(Math.sin(angle * 2));
+                    // Omnidirectional: nearly constant in azimuth (horizontal plane)
+                    // Real omni antennas have <0.5dB variation in azimuth
+                    // The small variation represents manufacturing tolerances
+                    gain = 0.95 + 0.05 * Math.cos(angle * 4); // Minimal ripple
                     break;
-                    
+
                 case 'directional':
                     // Yagi: main lobe + sidelobes
                     const mainLobe = Math.pow(Math.cos(angle / 2), 8);
@@ -244,24 +351,24 @@ const RFPhysics = (() => {
                     const backLobe = 0.1 * Math.pow(Math.cos(angle / 2 + Math.PI / 2), 4);
                     gain = Math.max(mainLobe, sideLobes, backLobe);
                     break;
-                    
+
                 case 'pencil':
                     // Dish: very narrow main lobe, minimal sidelobes
                     const pencilLobe = Math.pow(Math.cos(angle / 2), 50);
                     const pencilSidelobes = 0.02 * Math.pow(Math.abs(Math.sin(angle * 8)), 2);
                     gain = Math.max(pencilLobe, pencilSidelobes);
                     break;
-                    
+
                 default:
                     gain = 0.5;
             }
-            
+
             points.push({ angle, gain });
         }
-        
+
         return points;
     }
-    
+
     /**
      * Calculate wave propagation positions for animation
      * @param {number} frequencyKey - Frequency band key
@@ -272,12 +379,12 @@ const RFPhysics = (() => {
     function waveFronts(frequencyKey, time, maxRange) {
         const band = FREQUENCY_BANDS[frequencyKey];
         if (!band) return [];
-        
+
         const waves = [];
         const waveSpeed = 300; // Pixels per second (scaled visualization)
         const waveSpacing = 50 * (band.wavelength / 0.125); // Scale spacing by wavelength relative to 2.4GHz
         const numWaves = Math.ceil(maxRange / waveSpacing) + 2;
-        
+
         for (let i = 0; i < numWaves; i++) {
             const basePosition = (time * waveSpeed + i * waveSpacing) % (maxRange + waveSpacing);
             const opacity = Math.max(0, 1 - basePosition / maxRange);
@@ -287,10 +394,10 @@ const RFPhysics = (() => {
                 wavelength: band.wavelength
             });
         }
-        
+
         return waves;
     }
-    
+
     /**
      * Calculate signal penetration through obstacles for visualization
      * @param {number} frequencyKey - Frequency band key
@@ -301,13 +408,13 @@ const RFPhysics = (() => {
     function signalThroughObstacles(frequencyKey, inputSignal, obstacles) {
         const band = FREQUENCY_BANDS[frequencyKey];
         if (!band) return [];
-        
+
         let currentSignal = inputSignal;
         const results = [{ position: 0, signal: currentSignal }];
-        
+
         for (const obstacle of obstacles) {
             let attenuationFactor;
-            
+
             switch (obstacle.type) {
                 case 'wall':
                     attenuationFactor = Math.pow(10, -band.wallAttenuationDb / 20);
@@ -322,7 +429,7 @@ const RFPhysics = (() => {
                 default:
                     attenuationFactor = 1;
             }
-            
+
             currentSignal *= attenuationFactor;
             results.push({
                 position: obstacle.position,
@@ -330,23 +437,33 @@ const RFPhysics = (() => {
                 type: obstacle.type
             });
         }
-        
+
         return results;
     }
 
     // Public API
     return {
+        // Constants
         C,
+        TIME_DILATION_FACTOR,
         FREQUENCY_BANDS,
         ANTENNA_TYPES,
+        WALL_MATERIALS,
+        VEGETATION_MODEL,
+
+        // Antenna calculations
         wavelength,
         antennaElementLength,
         yagiDimensions,
         dishDiameter,
+        nearFieldDistance,
+        radiationPattern,
+
+        // Propagation calculations
         freeSpacePathLoss,
         obstacleAttenuation,
+        obstacleAttenuationSimple,
         signalStrength,
-        radiationPattern,
         waveFronts,
         signalThroughObstacles
     };

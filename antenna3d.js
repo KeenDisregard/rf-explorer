@@ -143,7 +143,61 @@ const Antenna3D = (() => {
         // Add radiation pattern
         buildRadiationPattern(type, color);
 
+        // Add near-field zone visualization
+        buildNearFieldZone(type, freqBand, color);
+
         currentConfig = { type, frequencyKey };
+    }
+
+    /**
+     * Build near-field zone visualization
+     * Shows where radiation pattern isn't yet fully formed
+     */
+    let nearFieldMesh = null;
+    function buildNearFieldZone(type, freqBand, color) {
+        // Remove old near-field zone
+        if (nearFieldMesh) {
+            scene.remove(nearFieldMesh);
+            nearFieldMesh.geometry.dispose();
+            nearFieldMesh.material.dispose();
+            nearFieldMesh = null;
+        }
+
+        // Calculate antenna size based on type
+        let antennaSize;
+        switch (type) {
+            case 'omni':
+                antennaSize = RFPhysics.antennaElementLength(freqBand.frequency);
+                break;
+            case 'yagi':
+                const dims = RFPhysics.yagiDimensions(freqBand.frequency, 5);
+                antennaSize = dims.totalLengthM;
+                break;
+            case 'dish':
+                antennaSize = RFPhysics.dishDiameter(freqBand.frequency, 35);
+                break;
+            default:
+                antennaSize = 0.5;
+        }
+
+        // Calculate near-field distance (Rayleigh distance: 2D²/λ)
+        const nfDistance = RFPhysics.nearFieldDistance(antennaSize, freqBand.frequency);
+
+        // Clamp visualization size (real distances can be huge for dishes)
+        const visualRadius = Math.max(0.8, Math.min(3, nfDistance * 0.5));
+
+        // Create dashed sphere to mark near-field boundary
+        const geometry = new THREE.SphereGeometry(visualRadius, 24, 24);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xffaa00,
+            transparent: true,
+            opacity: 0.1,
+            wireframe: true
+        });
+
+        nearFieldMesh = new THREE.Mesh(geometry, material);
+        nearFieldMesh.position.y = 0.5;
+        scene.add(nearFieldMesh);
     }
 
     function buildOmniAntenna(color, freqBand, scale) {

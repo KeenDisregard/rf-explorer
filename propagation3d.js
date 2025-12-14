@@ -327,33 +327,41 @@ const Propagation3D = (() => {
     }
 
     /**
-     * Spawn a new wave
+     * Spawn a new wave (optionally as a reflection)
+     * @param {number} frequencyKey - Frequency band key
+     * @param {object} options - Optional settings for reflection waves
      */
-    function spawnWave(frequencyKey) {
+    function spawnWave(frequencyKey, options = {}) {
         const band = RFPhysics.FREQUENCY_BANDS[frequencyKey];
         if (!band) return;
 
         const color = COLORS[frequencyKey];
+        const isReflection = options.isReflection || false;
+        const startPosition = options.position || { x: transmitter.position.x, y: 3.5, z: 0 };
+        const amplitude = options.amplitude || 1.0;
+        const bounceCount = options.bounceCount || 0;
+
+        // Don't spawn if amplitude too low or too many bounces
+        if (amplitude < 0.1 || bounceCount > 2) return;
 
         // Create expanding sphere wave
         const waveGeom = new THREE.SphereGeometry(0.5, 16, 16);
         const waveMat = new THREE.MeshBasicMaterial({
             color: color,
             transparent: true,
-            opacity: 0.6,
+            opacity: 0.6 * amplitude,
             wireframe: true
         });
         const wave = new THREE.Mesh(waveGeom, waveMat);
-        wave.position.copy(transmitter.position);
-        wave.position.y = 3.5;
+        wave.position.set(startPosition.x, startPosition.y, startPosition.z);
         scene.add(wave);
 
-        // Inner solid wave
+        // Inner solid wave (dimmer for reflections)
         const innerGeom = new THREE.SphereGeometry(0.3, 12, 12);
         const innerMat = new THREE.MeshBasicMaterial({
             color: color,
             transparent: true,
-            opacity: 0.3
+            opacity: 0.3 * amplitude
         });
         const innerWave = new THREE.Mesh(innerGeom, innerMat);
         wave.add(innerWave);
@@ -363,10 +371,28 @@ const Propagation3D = (() => {
             inner: innerWave,
             frequencyKey: frequencyKey,
             band: band,
-            signal: 1.0,
-            speed: 8, // Units per second
+            signal: amplitude,
+            speed: 8,
             maxRadius: SCENE_WIDTH + 5,
-            spawn: clock.getElapsedTime()
+            spawn: clock.getElapsedTime(),
+            isReflection: isReflection,
+            bounceCount: bounceCount,
+            hasSpawnedReflections: {} // Track which obstacles have spawned reflections
+        });
+    }
+
+    /**
+     * Spawn a reflection wave from an obstacle hit
+     */
+    function spawnReflection(originalWave, obstacle) {
+        const reflectionAmplitude = originalWave.signal * 0.5; // 50% amplitude reduction
+        const reflectionX = obstacle.x - 0.5; // Just before the obstacle
+
+        spawnWave(originalWave.frequencyKey, {
+            isReflection: true,
+            position: { x: reflectionX, y: 3.5, z: 0 },
+            amplitude: reflectionAmplitude,
+            bounceCount: originalWave.bounceCount + 1
         });
     }
 
@@ -385,9 +411,20 @@ const Propagation3D = (() => {
             wave.mesh.scale.setScalar(radius);
 
             // Calculate signal attenuation based on obstacles crossed
-            let signal = 1.0;
-            for (const obs of obstacles) {
-                if (wave.mesh.position.x + radius > obs.x) {
+            let signal = wave.isReflection ? wave.signal : 1.0;
+            for (let obsIdx = 0; obsIdx < obstacles.length; obsIdx++) {
+                const obs = obstacles[obsIdx];
+                const waveReachesObstacle = wave.mesh.position.x + radius > obs.x;
+
+                if (waveReachesObstacle) {
+                    // Spawn reflection if this is a hard obstacle and we haven't already
+                    if (!wave.hasSpawnedReflections[obsIdx] &&
+                        (obs.type === 'wall' || obs.type === 'exterior') &&
+                        wave.signal > 0.15) {
+                        wave.hasSpawnedReflections[obsIdx] = true;
+                        spawnReflection(wave, obs);
+                    }
+
                     if (obs.type === 'wall') {
                         signal *= Math.pow(10, -wave.band.wallAttenuationDb / 20);
                     } else if (obs.type === 'exterior') {
@@ -401,15 +438,17 @@ const Propagation3D = (() => {
                     }
                 }
             }
-            wave.signal = signal;
+            if (!wave.isReflection) {
+                wave.signal = signal;
+            }
 
             // Update opacity based on signal and distance
             const distanceFade = Math.max(0, 1 - radius / wave.maxRadius);
-            wave.mesh.material.opacity = signal * distanceFade * 0.6;
-            wave.inner.material.opacity = signal * distanceFade * 0.3;
+            wave.mesh.material.opacity = wave.signal * distanceFade * 0.6;
+            wave.inner.material.opacity = wave.signal * distanceFade * 0.3;
 
             // Remove waves that are too far or too faint
-            if (radius > wave.maxRadius || signal * distanceFade < 0.01) {
+            if (radius > wave.maxRadius || wave.signal * distanceFade < 0.01) {
                 scene.remove(wave.mesh);
                 wave.mesh.geometry.dispose();
                 wave.mesh.material.dispose();
