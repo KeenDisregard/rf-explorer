@@ -281,6 +281,13 @@ describe('Wave Fronts', () => {
 });
 
 describe('Signal Through Obstacles', () => {
+    it('returns results array with only initial signal when no obstacles are provided', () => {
+        const results = signalThroughObstacles(2400, 1.0, []);
+        expect(results.length).toBe(1);
+        expect(results[0].position).toBe(0);
+        expect(results[0].signal).toBe(1.0);
+    });
+
     it('returns results array', () => {
         const obstacles = [
             { type: 'wall' as const, position: 50 },
