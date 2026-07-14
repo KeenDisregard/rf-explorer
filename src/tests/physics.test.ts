@@ -131,6 +131,12 @@ describe('Yagi Dimensions', () => {
         const large = yagiDimensions(freq, 7);
         expect(large.totalLengthM).toBeGreaterThan(small.totalLengthM);
     });
+
+    it('throws error if numElements is less than 3', () => {
+        expect(() => {
+            yagiDimensions(2.4e9, 2);
+        }).toThrow('Yagi antenna must have at least 3 elements');
+    });
 });
 
 describe('Dish Diameter', () => {
