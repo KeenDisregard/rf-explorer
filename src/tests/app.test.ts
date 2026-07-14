@@ -69,12 +69,12 @@ describe('App UI Interactions', () => {
         };
 
         window.HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue(mockContext);
-        window.HTMLCanvasElement.prototype.getBoundingClientRect = vi.fn().mockReturnValue({ width: 800, height: 600, top: 0, left: 0, right: 800, bottom: 600 } as any);
+        window.HTMLCanvasElement.prototype.getBoundingClientRect = vi.fn().mockReturnValue({ width: 800, height: 600, top: 0, left: 0, right: 800, bottom: 600 } as unknown as DOMRect);
 
         // Mock scrollIntoView
         Element.prototype.scrollIntoView = vi.fn();
 
-        vi.stubGlobal('requestAnimationFrame', vi.fn((cb) => {
+        vi.stubGlobal('requestAnimationFrame', vi.fn(() => {
             // we don't call it, just mock
             return 1;
         }));
