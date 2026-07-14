@@ -59,7 +59,7 @@ interface CanvasSize {
 // Application Entry Point
 // ============================================
 
-document.addEventListener('DOMContentLoaded', () => {
+export function initApp(): void {
     // ============================================
     // State Management
     // ============================================
@@ -966,4 +966,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     init();
-});
+}

@@ -16,6 +16,11 @@ import * as Propagation3D from './lib/propagation3d';
 (window as unknown as { Propagation3D: typeof Propagation3D }).Propagation3D = Propagation3D;
 
 // Import main application (initializes on DOMContentLoaded)
-import './app';
+import { initApp } from './app';
+
+// Initialize the application when the DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    initApp();
+});
 
 console.log('RF Explorer - Full TypeScript build');
