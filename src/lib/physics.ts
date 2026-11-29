@@ -262,6 +262,9 @@ export function nearFieldDistance(antennaSize: number, frequencyHz: number): num
 
 /** Calculate Yagi antenna dimensions */
 export function yagiDimensions(frequencyHz: number, numElements: number = 5): YagiDimensions {
+    if (numElements < 3) {
+        throw new Error('Yagi antenna must have at least 3 elements');
+    }
     const lambda = wavelength(frequencyHz);
     const elementSpacing = lambda * 0.3;
     const totalLength = elementSpacing * (numElements - 1);
