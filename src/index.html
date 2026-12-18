@@ -7,15 +7,14 @@
     <meta name="description"
         content="Interactive physics-based visualization of antenna types and radio frequency characteristics">
     <title>RF Explorer | Antenna & Frequency Physics</title>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a1a'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2300d4ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='%23ff6b35' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%234ade80'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./styles/index.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
         rel="stylesheet">
-    <!-- Three.js for 3D visualization -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 
 <body>
@@ -258,6 +257,7 @@
                         <option value="glass">Glass (2-4 dB)</option>
                         <option value="concrete">Concrete (10-18 dB)</option>
                         <option value="brick">Brick (8-16 dB)</option>
+                        <option value="metal">Metal / Foil (25-40 dB)</option>
                     </select>
                     <label class="select-label">Tree Density</label>
                     <select id="tree-density" class="select-input compact">
@@ -288,7 +288,7 @@
                 </div>
 
                 <div class="propagation-controls">
-                    <button id="btn-play" class="btn btn-icon-only">
+                    <button id="btn-play" class="btn btn-outline btn-icon-only">
                         <span id="play-icon">▶</span>
                     </button>
                     <button id="btn-compare" class="btn btn-outline">Compare All</button>
@@ -376,6 +376,10 @@
                     <div class="freq-stat full-width">
                         <span class="stat-label">Tree Attenuation</span>
                         <span class="stat-value" id="stat-tree-loss">~0.05 dB/m</span>
+                    </div>
+                    <div class="freq-stat full-width">
+                        <span class="stat-label">30m Link Budget (20 dBm TX)</span>
+                        <span class="stat-value" id="stat-link-budget">-45.1 dBm</span>
                     </div>
                 </div>
                 <p id="freq-desc">Sub-GHz frequencies excel at long-range IoT applications. The longer wavelength

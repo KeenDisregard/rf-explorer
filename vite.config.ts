@@ -8,7 +8,14 @@ export default defineConfig({
     build: {
         outDir: '../dist',
         emptyOutDir: true,
-        sourcemap: true
+        sourcemap: true,
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    three: ['three']
+                }
+            }
+        }
     },
     resolve: {
         alias: {

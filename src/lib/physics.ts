@@ -82,7 +82,7 @@ export interface ObstacleOptions {
     useITUModel?: boolean;
 }
 
-export interface ObstacleConfig {
+export interface ObstacleConfig extends ObstacleOptions {
     walls?: number;
     treeDepthM?: number;
     exteriorWall?: boolean;
@@ -227,9 +227,12 @@ export const VEGETATION_MODEL = {
     gamma: 0.6,
 
     getAttenuation(frequencyHz: number, distanceM: number, density: TreeDensity = 'medium'): number {
+        if (!Number.isFinite(frequencyHz) || !Number.isFinite(distanceM) || frequencyHz <= 0 || distanceM <= 0) {
+            return 0;
+        }
         const fGHz = frequencyHz / 1e9;
         const densityFactors: Record<TreeDensity, number> = { sparse: 0.5, medium: 1.0, dense: 1.8 };
-        const factor = densityFactors[density];
+        const factor = densityFactors[density] ?? 1.0;
 
         const A = 0.2 * factor;
         const B = 0.3;
@@ -246,6 +249,7 @@ export const VEGETATION_MODEL = {
 
 /** Calculate wavelength from frequency */
 export function wavelength(frequencyHz: number): number {
+    if (!Number.isFinite(frequencyHz) || frequencyHz <= 0) return 0;
     return C / frequencyHz;
 }
 
@@ -256,22 +260,26 @@ export function antennaElementLength(frequencyHz: number): number {
 
 /** Calculate near-field distance (Rayleigh distance: 2D²/λ) */
 export function nearFieldDistance(antennaSize: number, frequencyHz: number): number {
-    const lambda = C / frequencyHz;
+    if (!Number.isFinite(antennaSize) || !Number.isFinite(frequencyHz) || antennaSize <= 0 || frequencyHz <= 0) {
+        return 0;
+    }
+    const lambda = wavelength(frequencyHz);
     return (2 * antennaSize * antennaSize) / lambda;
 }
 
 /** Calculate Yagi antenna dimensions */
 export function yagiDimensions(frequencyHz: number, numElements: number = 5): YagiDimensions {
+    const safeElements = Number.isFinite(numElements) && numElements >= 1 ? Math.floor(numElements) : 1;
     const lambda = wavelength(frequencyHz);
     const elementSpacing = lambda * 0.3;
-    const totalLength = elementSpacing * (numElements - 1);
+    const totalLength = elementSpacing * (safeElements - 1);
     const elementLength = lambda / 2;
 
     return {
         totalLengthM: totalLength,
         elementLengthM: elementLength,
         elementSpacingM: elementSpacing,
-        numElements,
+        numElements: safeElements,
         boomLengthM: totalLength,
         wavelengthM: lambda
     };
@@ -279,6 +287,7 @@ export function yagiDimensions(frequencyHz: number, numElements: number = 5): Ya
 
 /** Calculate parabolic dish diameter for given gain */
 export function dishDiameter(frequencyHz: number, gainDbi: number = 35): number {
+    if (!Number.isFinite(frequencyHz) || !Number.isFinite(gainDbi) || frequencyHz <= 0) return 0;
     const lambda = wavelength(frequencyHz);
     const efficiency = 0.55;
     const gainLinear = Math.pow(10, gainDbi / 10);
@@ -288,12 +297,13 @@ export function dishDiameter(frequencyHz: number, gainDbi: number = 35): number 
 /** Generate radiation pattern points */
 export function radiationPattern(antennaType: AntennaType, numPoints: number = 360): RadiationPatternPoint[] {
     const antenna = ANTENNA_TYPES[antennaType];
-    if (!antenna) return [];
+    if (!antenna || !Number.isFinite(numPoints) || numPoints <= 0) return [];
 
+    const count = Math.floor(numPoints);
     const points: RadiationPatternPoint[] = [];
 
-    for (let i = 0; i < numPoints; i++) {
-        const angle = (i / numPoints) * 2 * Math.PI;
+    for (let i = 0; i < count; i++) {
+        const angle = (i / count) * 2 * Math.PI;
         let gain: number;
 
         switch (antenna.patternType) {
@@ -327,9 +337,11 @@ export function radiationPattern(antennaType: AntennaType, numPoints: number = 3
 // Propagation Calculations
 // ============================================
 
-/** Calculate Free Space Path Loss in dB */
+/** Calculate Free Space Path Loss in dB (Friis Transmission Equation) */
 export function freeSpacePathLoss(distanceM: number, frequencyHz: number): number {
-    if (distanceM <= 0) return 0;
+    if (!Number.isFinite(distanceM) || !Number.isFinite(frequencyHz) || distanceM <= 0 || frequencyHz <= 0) {
+        return 0;
+    }
     return 20 * Math.log10(distanceM) + 20 * Math.log10(frequencyHz) - 147.55;
 }
 
@@ -349,24 +361,27 @@ export function obstacleAttenuation(
     const treeDensity = options.treeDensity ?? 'medium';
     const useITUModel = options.useITUModel !== false;
 
+    const safeWalls = Number.isFinite(numWalls) && numWalls > 0 ? numWalls : 0;
+    const safeTreeDepth = Number.isFinite(treeDepthM) && treeDepthM > 0 ? treeDepthM : 0;
+
     let totalDb = 0;
 
-    // Wall attenuation
-    const wallLoss = wallMaterial.attenuation[frequencyKey] ?? band.wallAttenuationDb;
-    totalDb += numWalls * wallLoss;
+    // Wall attenuation (ITU-R P.2040-3 / IEEE 802.11)
+    const wallLoss = wallMaterial?.attenuation[frequencyKey] ?? band.wallAttenuationDb;
+    totalDb += safeWalls * wallLoss;
 
-    // Tree attenuation
-    if (treeDepthM > 0) {
+    // Tree attenuation (ITU-R P.833-9 or legacy linear)
+    if (safeTreeDepth > 0) {
         if (useITUModel) {
-            totalDb += VEGETATION_MODEL.getAttenuation(band.frequency, treeDepthM, treeDensity);
+            totalDb += VEGETATION_MODEL.getAttenuation(band.frequency, safeTreeDepth, treeDensity);
         } else {
-            totalDb += treeDepthM * band.treeAttenuationDbPerM;
+            totalDb += safeTreeDepth * band.treeAttenuationDbPerM;
         }
     }
 
     // Exterior wall
     if (hasExteriorWall) {
-        const extLoss = exteriorMaterial.attenuation[frequencyKey] ?? (band.wallAttenuationDb * 2);
+        const extLoss = exteriorMaterial?.attenuation[frequencyKey] ?? band.wallAttenuationDb * 2;
         totalDb += extLoss;
     }
 
@@ -385,7 +400,7 @@ export function obstacleAttenuationSimple(
     });
 }
 
-/** Calculate signal strength at distance */
+/** Calculate signal strength at distance (dBm link budget) */
 export function signalStrength(
     frequencyKey: FrequencyKey,
     distanceM: number,
@@ -394,14 +409,20 @@ export function signalStrength(
     obstacles: ObstacleConfig = {}
 ): number {
     const band = FREQUENCY_BANDS[frequencyKey];
-    if (!band || distanceM <= 0) return txPowerDbm + antennaGainDbi;
+    if (!band || !Number.isFinite(distanceM) || distanceM <= 0) return txPowerDbm + antennaGainDbi;
 
     const fspl = freeSpacePathLoss(distanceM, band.frequency);
     const obstacleDb = obstacleAttenuation(
         frequencyKey,
         obstacles.walls ?? 0,
         obstacles.treeDepthM ?? 0,
-        obstacles.exteriorWall ?? false
+        obstacles.exteriorWall ?? false,
+        {
+            wallMaterial: obstacles.wallMaterial,
+            exteriorMaterial: obstacles.exteriorMaterial,
+            treeDensity: obstacles.treeDensity,
+            useITUModel: obstacles.useITUModel
+        }
     );
 
     return txPowerDbm + antennaGainDbi - fspl - obstacleDb;
@@ -410,7 +431,7 @@ export function signalStrength(
 /** Calculate wave propagation positions for animation */
 export function waveFronts(frequencyKey: FrequencyKey, time: number, maxRange: number): WaveFront[] {
     const band = FREQUENCY_BANDS[frequencyKey];
-    if (!band) return [];
+    if (!band || !Number.isFinite(time) || !Number.isFinite(maxRange) || maxRange <= 0) return [];
 
     const waves: WaveFront[] = [];
     const waveSpeed = 300;
@@ -434,34 +455,44 @@ export function waveFronts(frequencyKey: FrequencyKey, time: number, maxRange: n
 export function signalThroughObstacles(
     frequencyKey: FrequencyKey,
     inputSignal: number,
-    obstacles: Obstacle[]
+    obstacles: Obstacle[],
+    options: ObstacleOptions = {}
 ): SignalResult[] {
     const band = FREQUENCY_BANDS[frequencyKey];
     if (!band) return [];
+
+    const wallMaterial = options.wallMaterial ? WALL_MATERIALS[options.wallMaterial] : undefined;
+    const exteriorMaterial = options.exteriorMaterial ? WALL_MATERIALS[options.exteriorMaterial] : undefined;
+    const treeDensity = options.treeDensity ?? 'medium';
+    const useITUModel = options.useITUModel === true;
 
     let currentSignal = inputSignal;
     const results: SignalResult[] = [{ position: 0, signal: currentSignal }];
 
     for (const obstacle of obstacles) {
-        let attenuationFactor: number;
+        let attenuationDb = 0;
 
         switch (obstacle.type) {
             case 'wall':
-                attenuationFactor = Math.pow(10, -band.wallAttenuationDb / 20);
+                attenuationDb = wallMaterial?.attenuation[frequencyKey] ?? band.wallAttenuationDb;
                 break;
             case 'exterior':
-                attenuationFactor = Math.pow(10, (-band.wallAttenuationDb * 2) / 20);
+                attenuationDb = exteriorMaterial?.attenuation[frequencyKey] ?? band.wallAttenuationDb * 2;
                 break;
             case 'trees': {
-                const treeDb = (obstacle.depthM ?? 0) * band.treeAttenuationDbPerM;
-                attenuationFactor = Math.pow(10, -treeDb / 20);
+                const depth = Math.max(0, obstacle.depthM ?? 0);
+                if (depth > 0) {
+                    attenuationDb = useITUModel
+                        ? VEGETATION_MODEL.getAttenuation(band.frequency, depth, treeDensity)
+                        : depth * band.treeAttenuationDbPerM;
+                }
                 break;
             }
             default:
-                attenuationFactor = 1;
+                attenuationDb = 0;
         }
 
-        currentSignal *= attenuationFactor;
+        currentSignal *= Math.pow(10, -attenuationDb / 20);
         results.push({
             position: obstacle.position,
             signal: currentSignal,

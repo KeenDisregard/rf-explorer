@@ -6,7 +6,7 @@
 import * as RFPhysics from './lib/physics';
 import * as Antenna3D from './lib/antenna3d';
 import * as Propagation3D from './lib/propagation3d';
-import type { FrequencyKey, AntennaType } from './lib/physics';
+import type { FrequencyKey, AntennaType, WallMaterialType, TreeDensity } from './lib/physics';
 
 // ============================================
 // Types
@@ -29,6 +29,8 @@ interface AppState {
         walls: boolean;
         trees: boolean;
         exterior: boolean;
+        wallMaterial: WallMaterialType;
+        treeDensity: TreeDensity;
     };
 
     animation: {
@@ -79,7 +81,9 @@ document.addEventListener('DOMContentLoaded', () => {
         environment: {
             walls: true,
             trees: false,
-            exterior: false
+            exterior: false,
+            wallMaterial: 'drywall',
+            treeDensity: 'medium'
         },
 
         animation: {
@@ -377,7 +381,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 frequencyCtx.fillStyle = 'rgba(34, 139, 34, 0.8)';
                 for (let tx = obs.x + 15; tx < obs.x + obs.width - 10; tx += 25) {
                     for (let ty = centerY - 80; ty < centerY + 80; ty += 40) {
-                        drawTree(frequencyCtx, tx + Math.random() * 10, ty + Math.random() * 10, 15);
+                        const jitterX = Math.abs(Math.sin(tx * 12.9898 + ty * 78.233)) * 10;
+                        const jitterY = Math.abs(Math.cos(tx * 39.346 + ty * 11.135)) * 10;
+                        drawTree(frequencyCtx, tx + jitterX, ty + jitterY, 15);
                     }
                 }
             } else if (obs.type === 'exterior') {
@@ -446,12 +452,21 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const obs of obstacles) {
             let attenuation: number;
             if (obs.type === 'wall') {
-                attenuation = Math.pow(10, -band.wallAttenuationDb / 20);
+                const wallDb =
+                    RFPhysics.WALL_MATERIALS[state.environment.wallMaterial]?.attenuation[freqKey] ??
+                    band.wallAttenuationDb;
+                attenuation = Math.pow(10, -wallDb / 20);
             } else if (obs.type === 'trees') {
-                const treeDb = (obs.depthM ?? 0) * band.treeAttenuationDbPerM;
+                const treeDb = RFPhysics.VEGETATION_MODEL.getAttenuation(
+                    band.frequency,
+                    obs.depthM ?? 0,
+                    state.environment.treeDensity
+                );
                 attenuation = Math.pow(10, -treeDb / 20);
             } else if (obs.type === 'exterior') {
-                attenuation = Math.pow(10, -(band.wallAttenuationDb * 2) / 20);
+                const extDb =
+                    RFPhysics.WALL_MATERIALS.brick.attenuation[freqKey] ?? band.wallAttenuationDb * 2;
+                attenuation = Math.pow(10, -extDb / 20);
             } else {
                 attenuation = 1;
             }
@@ -689,6 +704,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const statPenetration = document.getElementById('stat-penetration');
         const statSpeed = document.getElementById('stat-speed');
         const statTreeLoss = document.getElementById('stat-tree-loss');
+        const statLinkBudget = document.getElementById('stat-link-budget');
         const freqDesc = document.getElementById('freq-desc');
         const playIcon = document.getElementById('play-icon');
 
@@ -706,6 +722,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 : `~${freqBand.maxSpeedMbps} Mbps`;
         }
         if (statTreeLoss) statTreeLoss.textContent = `~${freqBand.treeAttenuationDbPerM.toFixed(2)} dB/m`;
+        if (statLinkBudget) {
+            const rxDbm = RFPhysics.signalStrength(state.frequency.band, 30, 20, 2, {
+                walls: state.environment.walls ? 3 : 0,
+                treeDepthM: state.environment.trees ? 100 : 0,
+                exteriorWall: state.environment.exterior,
+                wallMaterial: state.environment.wallMaterial,
+                exteriorMaterial: 'brick',
+                treeDensity: state.environment.treeDensity,
+                useITUModel: true
+            });
+            statLinkBudget.textContent = `${rxDbm.toFixed(1)} dBm`;
+        }
         if (freqDesc) freqDesc.textContent = freqBand.description;
 
         document.querySelectorAll('.freq-btn').forEach(btn => {
@@ -846,16 +874,31 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('toggle-walls')?.addEventListener('change', (e) => {
             state.environment.walls = (e.target as HTMLInputElement).checked;
             Propagation3D.updateConfig({ walls: state.environment.walls });
+            updateFrequencyUI();
         });
 
         document.getElementById('toggle-trees')?.addEventListener('change', (e) => {
             state.environment.trees = (e.target as HTMLInputElement).checked;
             Propagation3D.updateConfig({ trees: state.environment.trees });
+            updateFrequencyUI();
         });
 
         document.getElementById('toggle-exterior')?.addEventListener('change', (e) => {
             state.environment.exterior = (e.target as HTMLInputElement).checked;
             Propagation3D.updateConfig({ exterior: state.environment.exterior });
+            updateFrequencyUI();
+        });
+
+        document.getElementById('wall-material')?.addEventListener('change', (e) => {
+            state.environment.wallMaterial = (e.target as HTMLSelectElement).value as WallMaterialType;
+            Propagation3D.updateConfig({ wallMaterial: state.environment.wallMaterial });
+            updateFrequencyUI();
+        });
+
+        document.getElementById('tree-density')?.addEventListener('change', (e) => {
+            state.environment.treeDensity = (e.target as HTMLSelectElement).value as TreeDensity;
+            Propagation3D.updateConfig({ treeDensity: state.environment.treeDensity });
+            updateFrequencyUI();
         });
 
         // 2D/3D View Toggle

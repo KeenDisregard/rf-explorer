@@ -36,6 +36,7 @@ let patternMesh: THREE.Mesh | null = null;
 let nearFieldMesh: THREE.Mesh | null = null;
 let isInitialized = false;
 let animationId: number | null = null;
+let resizeObserver: ResizeObserver | null = null;
 let currentConfig: AntennaConfig = { type: 'omni', frequencyKey: 2400 };
 
 const COLORS: Colors = {
@@ -60,14 +61,15 @@ export function init(canvas: HTMLCanvasElement): void {
     scene.fog = new THREE.Fog(0x0a0a1a, 10, 50);
 
     // Camera
+    const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     camera = new THREE.PerspectiveCamera(
         60,
-        canvas.clientWidth / canvas.clientHeight,
+        aspect,
         0.1,
         1000
     );
-    camera.position.set(5, 4, 8);
-    camera.lookAt(0, 0, 0);
+    camera.position.set(3.5, 2.6, 5.6);
+    camera.lookAt(0, 0.5, 0);
 
     // Renderer
     renderer = new THREE.WebGLRenderer({
@@ -119,7 +121,7 @@ export function init(canvas: HTMLCanvasElement): void {
     isInitialized = true;
 
     // Handle resize
-    const resizeObserver = new ResizeObserver(() => {
+    resizeObserver = new ResizeObserver(() => {
         if (!canvas.clientWidth || !canvas.clientHeight || !camera || !renderer) return;
         camera.aspect = canvas.clientWidth / canvas.clientHeight;
         camera.updateProjectionMatrix();
@@ -404,9 +406,19 @@ function buildRadiationPattern(type: AntennaType, color: number): void {
     const pattern = RFPhysics.radiationPattern(type, 72);
 
     if (patternMesh) {
+        patternMesh.traverse(obj => {
+            const mesh = obj as THREE.Mesh;
+            if (mesh.geometry) mesh.geometry.dispose();
+            if (mesh.material) {
+                if (Array.isArray(mesh.material)) {
+                    mesh.material.forEach(m => m.dispose());
+                } else {
+                    (mesh.material as THREE.Material).dispose();
+                }
+            }
+        });
         scene.remove(patternMesh);
-        patternMesh.geometry.dispose();
-        (patternMesh.material as THREE.Material).dispose();
+        patternMesh = null;
     }
 
     let geometry: THREE.BufferGeometry;
@@ -624,7 +636,7 @@ export function toggleAutoRotate(enabled: boolean): void {
 
 export function resetCamera(): void {
     if (!camera || !controls) return;
-    camera.position.set(5, 4, 8);
+    camera.position.set(3.5, 2.6, 5.6);
     controls.target.set(0, 0.5, 0);
     controls.update();
 }
@@ -632,9 +644,15 @@ export function resetCamera(): void {
 export function dispose(): void {
     if (animationId) {
         cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+    if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
     }
     if (renderer) {
         renderer.dispose();
+        renderer = null;
     }
     isInitialized = false;
 }

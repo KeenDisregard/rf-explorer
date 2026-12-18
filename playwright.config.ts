@@ -18,7 +18,20 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium',
-            use: { ...devices['Desktop Chrome'] }
+            use: {
+                ...devices['Desktop Chrome'],
+                launchOptions: {
+                    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+                        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+                        : {}),
+                    args: [
+                        '--use-gl=angle',
+                        '--use-angle=swiftshader',
+                        '--enable-webgl',
+                        '--ignore-gpu-blocklist'
+                    ]
+                }
+            }
         }
     ],
 

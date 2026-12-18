@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as RFPhysics from './physics';
-import type { FrequencyKey, FrequencyBand } from './physics';
+import type { FrequencyKey, FrequencyBand, WallMaterialType, TreeDensity } from './physics';
 
 // ============================================
 // Types
@@ -17,12 +17,14 @@ interface PropagationConfig {
     walls: boolean;
     trees: boolean;
     exterior: boolean;
+    wallMaterial: WallMaterialType;
+    treeDensity: TreeDensity;
     playing: boolean;
     compareAll: boolean;
 }
 
 interface Obstacle {
-    mesh: THREE.Mesh;
+    mesh: THREE.Object3D;
     type: 'wall' | 'exterior' | 'trees';
     x: number;
     width: number;
@@ -74,6 +76,7 @@ let transmitter: THREE.Group | null = null;
 export let receiver: THREE.Group | null = null;
 let isInitialized = false;
 let animationId: number | null = null;
+let resizeObserver: ResizeObserver | null = null;
 let clock: THREE.Clock | null = null;
 let lastSpawnTime = 0;
 
@@ -82,6 +85,8 @@ const config: PropagationConfig = {
     walls: true,
     trees: false,
     exterior: false,
+    wallMaterial: 'drywall',
+    treeDensity: 'medium',
     playing: true,
     compareAll: false
 };
@@ -116,13 +121,14 @@ export function init(canvas: HTMLCanvasElement): void {
     scene.background = new THREE.Color(0x0a0a1a);
     scene.fog = new THREE.FogExp2(0x0a0a1a, 0.02);
 
+    const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     camera = new THREE.PerspectiveCamera(
         50,
-        canvas.clientWidth / canvas.clientHeight,
+        aspect,
         0.1,
         1000
     );
-    camera.position.set(0, 15, 25);
+    camera.position.set(0, 12.5, 21);
     camera.lookAt(0, 0, 0);
 
     renderer = new THREE.WebGLRenderer({
@@ -175,7 +181,7 @@ export function init(canvas: HTMLCanvasElement): void {
 
     isInitialized = true;
 
-    const resizeObserver = new ResizeObserver(() => {
+    resizeObserver = new ResizeObserver(() => {
         if (!canvas.clientWidth || !canvas.clientHeight || !camera || !renderer) return;
         camera.aspect = canvas.clientWidth / canvas.clientHeight;
         camera.updateProjectionMatrix();
@@ -245,13 +251,26 @@ function createTransmitterReceiver(): void {
 // Obstacles
 // ============================================
 
+function disposeObjectTree(obj: THREE.Object3D): void {
+    obj.traverse(child => {
+        const mesh = child as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        if (mesh.material) {
+            if (Array.isArray(mesh.material)) {
+                mesh.material.forEach(m => m.dispose());
+            } else {
+                (mesh.material as THREE.Material).dispose();
+            }
+        }
+    });
+}
+
 function rebuildObstacles(): void {
     if (!scene) return;
 
     obstacles.forEach(obs => {
         scene!.remove(obs.mesh);
-        if (obs.mesh.geometry) obs.mesh.geometry.dispose();
-        if (obs.mesh.material) (obs.mesh.material as THREE.Material).dispose();
+        disposeObjectTree(obs.mesh);
     });
     obstacles = [];
 
@@ -309,6 +328,8 @@ function createWall(x: number, type: 'interior' | 'exterior'): void {
 function createTreeZone(startX: number, zoneWidth: number): void {
     if (!scene) return;
 
+    const treeGroup = new THREE.Group();
+
     const foliageGeom = new THREE.PlaneGeometry(zoneWidth, SCENE_DEPTH - 2);
     const foliageMat = new THREE.MeshStandardMaterial({
         color: COLORS.tree,
@@ -319,15 +340,7 @@ function createTreeZone(startX: number, zoneWidth: number): void {
     const foliagePlane = new THREE.Mesh(foliageGeom, foliageMat);
     foliagePlane.rotation.x = -Math.PI / 2;
     foliagePlane.position.set(startX + zoneWidth / 2, 0.05, 0);
-    scene.add(foliagePlane);
-
-    obstacles.push({
-        mesh: foliagePlane,
-        type: 'trees',
-        x: startX,
-        width: zoneWidth,
-        depthM: 100
-    });
+    treeGroup.add(foliagePlane);
 
     const treeMat = new THREE.MeshStandardMaterial({ color: COLORS.tree, roughness: 0.8 });
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x654321, roughness: 0.9 });
@@ -342,15 +355,24 @@ function createTreeZone(startX: number, zoneWidth: number): void {
             const trunk = new THREE.Mesh(trunkGeom, trunkMat);
             trunk.position.set(tx + offsetX, height * 0.2, tz + offsetZ);
             trunk.castShadow = true;
-            scene.add(trunk);
+            treeGroup.add(trunk);
 
             const foliageTreeGeom = new THREE.ConeGeometry(0.8, height * 0.7, 8);
             const foliageTree = new THREE.Mesh(foliageTreeGeom, treeMat);
             foliageTree.position.set(tx + offsetX, height * 0.6, tz + offsetZ);
             foliageTree.castShadow = true;
-            scene.add(foliageTree);
+            treeGroup.add(foliageTree);
         }
     }
+
+    scene.add(treeGroup);
+    obstacles.push({
+        mesh: treeGroup,
+        type: 'trees',
+        x: startX,
+        width: zoneWidth,
+        depthM: 100
+    });
 }
 
 // ============================================
@@ -444,13 +466,24 @@ function updateWaves(): void {
                 }
 
                 if (obs.type === 'wall') {
-                    signal *= Math.pow(10, -wave.band.wallAttenuationDb / 20);
+                    const wallDb =
+                        RFPhysics.WALL_MATERIALS[config.wallMaterial]?.attenuation[wave.frequencyKey] ??
+                        wave.band.wallAttenuationDb;
+                    signal *= Math.pow(10, -wallDb / 20);
                 } else if (obs.type === 'exterior') {
-                    signal *= Math.pow(10, -(wave.band.wallAttenuationDb * 2) / 20);
+                    const extDb =
+                        RFPhysics.WALL_MATERIALS.brick.attenuation[wave.frequencyKey] ??
+                        wave.band.wallAttenuationDb * 2;
+                    signal *= Math.pow(10, -extDb / 20);
                 } else if (obs.type === 'trees') {
                     const penetration = Math.min(radius - (obs.x - wave.mesh.position.x), obs.width);
                     if (penetration > 0 && obs.depthM) {
-                        const treeDb = (penetration / obs.width) * obs.depthM * wave.band.treeAttenuationDbPerM;
+                        const effectiveDepthM = (penetration / obs.width) * obs.depthM;
+                        const treeDb = RFPhysics.VEGETATION_MODEL.getAttenuation(
+                            wave.band.frequency,
+                            effectiveDepthM,
+                            config.treeDensity
+                        );
                         signal *= Math.pow(10, -treeDb / 20);
                     }
                 }
@@ -541,7 +574,7 @@ export function setCompareAll(compareAll: boolean): void {
 
 export function resetCamera(): void {
     if (!camera || !controls) return;
-    camera.position.set(0, 15, 25);
+    camera.position.set(0, 12.5, 21);
     controls.target.set(0, 0, 0);
     controls.update();
 }
@@ -549,14 +582,26 @@ export function resetCamera(): void {
 export function dispose(): void {
     if (animationId) {
         cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+    if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
     }
     waves.forEach(w => {
         if (scene) scene.remove(w.mesh);
         w.mesh.geometry.dispose();
         (w.mesh.material as THREE.Material).dispose();
     });
+    waves.length = 0;
+    obstacles.forEach(obs => {
+        if (scene) scene.remove(obs.mesh);
+        disposeObjectTree(obs.mesh);
+    });
+    obstacles = [];
     if (renderer) {
         renderer.dispose();
+        renderer = null;
     }
     isInitialized = false;
 }
