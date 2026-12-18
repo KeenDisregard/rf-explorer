@@ -192,6 +192,37 @@ describe('Free Space Path Loss', () => {
         const loss6000 = freeSpacePathLoss(dist, 6e9);
         expect(loss6000).toBeGreaterThan(loss900);
     });
+
+    it('matches exact Friis equation 20*log10(4*pi*d*f/c) within 0.01 dB', () => {
+        const cases: Array<[number, number]> = [
+            [1, 900e6],
+            [1, 2.4e9],
+            [30, 2.4e9],
+            [100, 5e9],
+            [250, 6e9]
+        ];
+        for (const [d, f] of cases) {
+            const exactFriis = 20 * Math.log10((4 * Math.PI * d * f) / C);
+            expect(freeSpacePathLoss(d, f)).toBeCloseTo(exactFriis, 2);
+        }
+    });
+
+    it('adds +6.02 dB per distance doubling and +20 dB per decade', () => {
+        const f = 2.4e9;
+        const l10 = freeSpacePathLoss(10, f);
+        const l20 = freeSpacePathLoss(20, f);
+        const l100 = freeSpacePathLoss(100, f);
+        expect(l20 - l10).toBeCloseTo(20 * Math.log10(2), 5);
+        expect(l100 - l10).toBeCloseTo(20, 5);
+    });
+
+    it('guards non-positive and non-finite inputs safely', () => {
+        expect(freeSpacePathLoss(-10, 2.4e9)).toBe(0);
+        expect(freeSpacePathLoss(100, 0)).toBe(0);
+        expect(freeSpacePathLoss(100, -5e9)).toBe(0);
+        expect(freeSpacePathLoss(Number.NaN, 2.4e9)).toBe(0);
+        expect(freeSpacePathLoss(100, Number.POSITIVE_INFINITY)).toBe(0);
+    });
 });
 
 describe('Obstacle Attenuation', () => {
@@ -223,6 +254,40 @@ describe('Obstacle Attenuation', () => {
         const concrete = obstacleAttenuation(2400, 1, 0, false, { wallMaterial: 'concrete' });
         expect(concrete).toBeGreaterThan(drywall);
     });
+
+    it('enforces ITU-R P.2040-3 material loss values and monotonic band scaling', () => {
+        const materials = ['drywall', 'wood', 'glass', 'concrete', 'brick', 'metal'] as const;
+        const bands: FrequencyKey[] = [900, 2400, 5000, 6000];
+        for (const mat of materials) {
+            for (let i = 1; i < bands.length; i++) {
+                const prev = obstacleAttenuation(bands[i - 1], 1, 0, false, { wallMaterial: mat });
+                const curr = obstacleAttenuation(bands[i], 1, 0, false, { wallMaterial: mat });
+                expect(curr).toBeGreaterThanOrEqual(prev);
+            }
+            const threeWalls = obstacleAttenuation(2400, 3, 0, false, { wallMaterial: mat });
+            expect(threeWalls).toBe(WALL_MATERIALS[mat].attenuation[2400] * 3);
+        }
+    });
+
+    it('combines interior walls, exterior wall material, and ITU vegetation cleanly', () => {
+        const loss = obstacleAttenuation(5000, 2, 50, true, {
+            wallMaterial: 'concrete',
+            exteriorMaterial: 'brick',
+            treeDensity: 'dense',
+            useITUModel: true
+        });
+        const expected =
+            2 * WALL_MATERIALS.concrete.attenuation[5000] +
+            WALL_MATERIALS.brick.attenuation[5000] +
+            VEGETATION_MODEL.getAttenuation(5e9, 50, 'dense');
+        expect(loss).toBeCloseTo(expected, 6);
+    });
+
+    it('clamps negative counts and invalid frequency keys safely', () => {
+        expect(obstacleAttenuation(2400, -3, -20, false)).toBe(0);
+        expect(obstacleAttenuation(2400, Number.NaN, Number.POSITIVE_INFINITY, false)).toBe(0);
+        expect(obstacleAttenuation(9999 as FrequencyKey, 2, 10, true)).toBe(0);
+    });
 });
 
 describe('Obstacle Attenuation Simple', () => {
@@ -248,6 +313,24 @@ describe('Vegetation Model (ITU-R P.833-9)', () => {
         const dense = VEGETATION_MODEL.getAttenuation(2.4e9, 100, 'dense');
         expect(dense).toBeGreaterThan(sparse);
     });
+
+    it('matches ITU-R P.833-9 parametric formula A * f_GHz^0.3 * d^0.6', () => {
+        const f = 2.4e9;
+        const d = 50;
+        const expectedMedium = 0.2 * 1.0 * Math.pow(2.4, 0.3) * Math.pow(50, 0.6);
+        const expectedSparse = 0.2 * 0.5 * Math.pow(2.4, 0.3) * Math.pow(50, 0.6);
+        const expectedDense = 0.2 * 1.8 * Math.pow(2.4, 0.3) * Math.pow(50, 0.6);
+        expect(VEGETATION_MODEL.getAttenuation(f, d, 'medium')).toBeCloseTo(expectedMedium, 6);
+        expect(VEGETATION_MODEL.getAttenuation(f, d, 'sparse')).toBeCloseTo(expectedSparse, 6);
+        expect(VEGETATION_MODEL.getAttenuation(f, d, 'dense')).toBeCloseTo(expectedDense, 6);
+    });
+
+    it('returns 0 for non-positive or non-finite inputs', () => {
+        expect(VEGETATION_MODEL.getAttenuation(2.4e9, 0, 'medium')).toBe(0);
+        expect(VEGETATION_MODEL.getAttenuation(2.4e9, -15, 'dense')).toBe(0);
+        expect(VEGETATION_MODEL.getAttenuation(0, 50, 'medium')).toBe(0);
+        expect(VEGETATION_MODEL.getAttenuation(Number.NaN, 50, 'medium')).toBe(0);
+    });
 });
 
 describe('Signal Strength', () => {
@@ -260,6 +343,34 @@ describe('Signal Strength', () => {
         const close = signalStrength(2400, 10, 20, 5);
         const far = signalStrength(2400, 100, 20, 5);
         expect(far).toBeLessThan(close);
+    });
+
+    it('computes exact full RF link budget with obstacles and material options', () => {
+        const txDbm = 20;
+        const gainDbi = 12;
+        const distM = 30;
+        const rx = signalStrength(5000, distM, txDbm, gainDbi, {
+            walls: 2,
+            treeDepthM: 40,
+            exteriorWall: true,
+            wallMaterial: 'concrete',
+            exteriorMaterial: 'brick',
+            treeDensity: 'dense',
+            useITUModel: true
+        });
+        const expectedFspl = freeSpacePathLoss(distM, 5e9);
+        const expectedObs = obstacleAttenuation(5000, 2, 40, true, {
+            wallMaterial: 'concrete',
+            exteriorMaterial: 'brick',
+            treeDensity: 'dense',
+            useITUModel: true
+        });
+        expect(rx).toBeCloseTo(txDbm + gainDbi - expectedFspl - expectedObs, 6);
+    });
+
+    it('returns EIRP when distance is negative or NaN', () => {
+        expect(signalStrength(2400, -5, 20, 3)).toBe(23);
+        expect(signalStrength(2400, Number.NaN, 20, 3)).toBe(23);
     });
 });
 
@@ -306,5 +417,31 @@ describe('Signal Through Obstacles', () => {
         expect(results[0].signal).toBe(1.0);
         expect(results[1].signal).toBeLessThan(1.0);
         expect(results[2].signal).toBeLessThan(results[1].signal);
+    });
+
+    it('applies linear amplitude scaling 10^(-dB/20) and material options', () => {
+        const results = signalThroughObstacles(
+            2400,
+            1.0,
+            [
+                { type: 'wall', position: 25 },
+                { type: 'trees', position: 60, depthM: 50 }
+            ],
+            { wallMaterial: 'concrete', treeDensity: 'dense', useITUModel: true }
+        );
+        const afterWall = Math.pow(10, -WALL_MATERIALS.concrete.attenuation[2400] / 20);
+        const treeDb = VEGETATION_MODEL.getAttenuation(2.4e9, 50, 'dense');
+        const afterTrees = afterWall * Math.pow(10, -treeDb / 20);
+        expect(results[1].signal).toBeCloseTo(afterWall, 6);
+        expect(results[2].signal).toBeCloseTo(afterTrees, 6);
+    });
+
+    it('handles invalid antenna and non-positive bounds safely', () => {
+        expect(wavelength(0)).toBe(0);
+        expect(wavelength(-1)).toBe(0);
+        expect(nearFieldDistance(0, 2.4e9)).toBe(0);
+        expect(dishDiameter(-100, 35)).toBe(0);
+        expect(radiationPattern('omni', 0)).toEqual([]);
+        expect(waveFronts(2400, 1, 0)).toEqual([]);
     });
 });

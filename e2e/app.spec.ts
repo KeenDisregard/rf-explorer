@@ -92,42 +92,44 @@ test.describe('RF Explorer Application', () => {
         await expect(playIcon).toContainText('⏸');
     });
 
-    test('comparison section loads', async ({ page }) => {
-        // Scroll to comparison section
-        await page.locator('#comparison-section').scrollIntoViewIfNeeded();
+    test('antenna 2D/3D view toggle switches cleanly with WebGL canvas', async ({ page }) => {
+        await page.locator('#btn-antenna').click();
+        await page.waitForSelector('#antenna-section', { state: 'visible' });
 
-        await expect(page.locator('#comparison-section')).toBeVisible();
-        await expect(page.locator('#comparison-canvas-a')).toBeVisible();
-        await expect(page.locator('#comparison-canvas-b')).toBeVisible();
-    });
-
-    test('3D antenna section loads with WebGL canvas', async ({ page }) => {
-        await page.locator('#antenna-3d-section').scrollIntoViewIfNeeded();
-
-        await expect(page.locator('#antenna-3d-section')).toBeVisible();
+        await page.locator('#btn-antenna-view-3d').click();
+        await expect(page.locator('#antenna-3d-container')).toBeVisible();
         await expect(page.locator('#antenna-3d-canvas')).toBeVisible();
+
+        await page.locator('#btn-antenna-view-2d').click();
+        await expect(page.locator('#antenna-2d-container')).toBeVisible();
+        await expect(page.locator('#antenna-canvas')).toBeVisible();
     });
 
-    test('wall material selector works', async ({ page }) => {
+    test('wall material and tree density update link budget readout', async ({ page }) => {
         await page.locator('#btn-frequency').click();
+
+        const linkBudget = page.locator('#stat-link-budget');
+        const initialText = await linkBudget.textContent();
 
         const wallMaterial = page.locator('#wall-material');
         await expect(wallMaterial).toBeVisible();
-
-        // Change to concrete
         await wallMaterial.selectOption('concrete');
         await expect(wallMaterial).toHaveValue('concrete');
-    });
-
-    test('tree density selector works', async ({ page }) => {
-        await page.locator('#btn-frequency').click();
+        await expect(linkBudget).not.toHaveText(initialText ?? '');
 
         const treeDensity = page.locator('#tree-density');
         await expect(treeDensity).toBeVisible();
-
-        // Change to dense
         await treeDensity.selectOption('dense');
         await expect(treeDensity).toHaveValue('dense');
+    });
+
+    test('compare all button toggles mode label', async ({ page }) => {
+        await page.locator('#btn-frequency').click();
+        const compareBtn = page.locator('#btn-compare');
+        await expect(compareBtn).toContainText('Compare All');
+        await compareBtn.click();
+        await expect(compareBtn).toHaveClass(/active/);
+        await expect(compareBtn).toContainText('Single View');
     });
 
     test('time disclaimer is visible in legend', async ({ page }) => {
@@ -138,26 +140,39 @@ test.describe('RF Explorer Application', () => {
     });
 });
 
-test.describe('3D Propagation Section', () => {
+test.describe('3D Propagation View', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto('/');
-        await page.locator('#propagation-3d-section').scrollIntoViewIfNeeded();
+        await page.locator('#frequency-section').scrollIntoViewIfNeeded();
     });
 
-    test('3D propagation canvas loads', async ({ page }) => {
+    test('3D propagation canvas toggles cleanly with controls', async ({ page }) => {
+        await page.locator('#btn-view-3d').click();
+        await expect(page.locator('#propagation-3d-container')).toBeVisible();
         await expect(page.locator('#propagation-3d-canvas')).toBeVisible();
-    });
 
-    test('3D frequency buttons work', async ({ page }) => {
-        const freq2400Btn = page.locator('.freq-btn-3d[data-freq="2400"]');
+        const freq2400Btn = page.locator('.freq-btn[data-freq="2400"]');
         await freq2400Btn.click();
         await expect(freq2400Btn).toHaveClass(/active/);
+
+        await expect(page.locator('#toggle-walls')).toBeAttached();
+        await expect(page.locator('#toggle-trees')).toBeAttached();
+        await expect(page.locator('#toggle-exterior')).toBeAttached();
+
+        await page.locator('#btn-view-2d').click();
+        await expect(page.locator('#propagation-2d-container')).toBeVisible();
     });
 
-    test('3D environment toggles exist', async ({ page }) => {
-        // Custom styled toggles - checkboxes are visually hidden but exist in DOM
-        await expect(page.locator('#toggle-walls-3d')).toBeAttached();
-        await expect(page.locator('#toggle-trees-3d')).toBeAttached();
-        await expect(page.locator('#toggle-exterior-3d')).toBeAttached();
+    test('loads and toggles 3D views with zero console or page errors', async ({ page }) => {
+        const errors: string[] = [];
+        page.on('console', msg => {
+            if (msg.type() === 'error') errors.push(msg.text());
+        });
+        page.on('pageerror', err => errors.push(err.message));
+
+        await page.locator('#btn-antenna-view-3d').click();
+        await page.locator('#btn-view-3d').click();
+        await expect(page.locator('#propagation-3d-canvas')).toBeVisible();
+        expect(errors).toEqual([]);
     });
 });
