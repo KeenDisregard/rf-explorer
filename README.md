@@ -42,6 +42,7 @@ rf-explorer/
 ├── e2e/
 │   └── app.spec.ts             # 13 Playwright headless Chromium + WebGL E2E tests
 ├── docs/
+│   ├── LIMITATIONS_AND_ERROR_BOUNDS.md # Code-grounded model assumptions & error bounds
 │   └── screenshots/            # High-DPI WebGL screenshots
 └── .github/
     └── workflows/
@@ -59,6 +60,17 @@ The computational engine in `src/lib/physics.ts` implements:
 - **Rayleigh Near-Field Boundary**: $R_{\text{nf}} = \frac{2 D^2}{\lambda}$, where $\lambda = c / f$.
 - **Building & Wall Attenuation (ITU-R P.2040-3 & IEEE 802.11)**: Frequency-dependent dB losses for `drywall`, `wood`, `glass`, `concrete`, `brick`, and `metal`.
 - **Vegetation Attenuation (ITU-R P.833-9)**: Parametric canopy decay $L_{\text{veg}} = \min\!\left(0.2 \, k_{\text{density}} \, f_{\text{GHz}}^{0.3} \, d^{0.6},\; 40\text{ dB}\right)$ across `sparse`, `medium`, and `dense` foliage.
+
+## Model Scope, Limitations & Error Bounds
+
+RF Explorer is an **educational and exploratory RF link-budget visualizer**, not a full-wave 3D EM solver, site-survey ray tracer, or certified regulatory/safety-of-life planning tool. Key verified approximations and boundaries in the implementation include:
+
+- **Propagation & FSPL Approximations (`src/lib/physics.ts`):** `freeSpacePathLoss` uses the rounded `-147.55` constant (`~0.0022 dB` offset from `20*log10(4*pi/C)`) under unobstructed far-field `1/d^2` assumptions, without Two-Ray ground reflection, knife-edge diffraction (ITU-R P.526), Fresnel-zone clearance checks, terrain DEM profiles, or multipath fading.
+- **Lumped Obstacle & Canopy Loss:** `WALL_MATERIALS` uses single normal-incidence dB presets (`drywall`, `wood`, `glass`, `concrete`, `brick`, `metal`) ignoring thickness, moisture, low-E coatings, and oblique incidence angles. `VEGETATION_MODEL` caps excess loss at `40 dB` (`0.2 * k * f_GHz^0.3 * d^0.6`), while the legacy `obstacleAttenuationSimple` helper uses linear `d * treeAttenuationDbPerM` scaling (`4.12 dB` vs. `15.00 dB` at `2.4 GHz`, `100 m` medium canopy).
+- **Analytical Radiation Patterns & Visual Scaling (`src/lib/antenna3d.ts`, `src/lib/propagation3d.ts`, `src/app.ts`):** 2D/3D radiation patterns use closed-form heuristic lobes (and a tapered geometric frustum for the 3D parabolic dish) rather than Method-of-Moments (`NEC-2`) or Airy-disk aperture solves; 3D mesh sizes and near-field spheres (`2 * D^2 / lambda`) are visually clamped, 3D reflections use a fixed `0.5` bounce amplitude, and the 2D signal percentage indicator scales field amplitude (`10^(-dB/20)`) rather than linear power (`10^(-dB/10)`).
+- **Omitted Channel & Hardware Effects:** Omits thermal noise floor, receiver noise figure, SNR/SINR, dynamic MCS throughput scaling (`FREQUENCY_BANDS` range/speed fields are static reference values), polarization mismatch, VSWR/cable loss, atmospheric gas/rain attenuation, and EIRP limits.
+
+See [docs/LIMITATIONS_AND_ERROR_BOUNDS.md](docs/LIMITATIONS_AND_ERROR_BOUNDS.md) for the full code-grounded engineering breakdown and discrepancy bounds.
 
 ### Programmatic API Example
 
